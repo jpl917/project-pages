@@ -1,53 +1,93 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="jpl917 的开源项目报告。比较 Steward 在 Ascend 910B3 上的三路渲染画面与性能，覆盖 RoboCasa365、LIBERO-Spatial 和 RoboTwin 2.0。">
-<title>jpl917 · 项目报告</title>
-<link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="jpl917 的开源项目报告列表，收录实验记录、渲染对比和性能测试。">
+  <title>项目报告 · jpl917</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-<header><div class="wrap bar"><div class="brand"><img src="mark.svg" width="34" height="34" alt="">jpl917 <span>/</span> 项目报告</div>
-<a href="https://github.com/jpl917/project-pages">GitHub 仓库 ↗</a></div></header>
-<main class="wrap">
-<section class="intro">
-<div><div class="eyebrow"><span>STEWARD</span><i></i><a href="https://github.com/hengliao1972/steward/pull/111">PR #111 ↗</a></div>
-<h1>Ascend 三路渲染与实例分割</h1>
-<p>在单张 Ascend 910B3 上，对比三种渲染后端的同帧画面与性能。</p></div>
-<a class="go" href="steward/pr-111/">阅读完整报告 <span aria-hidden="true">→</span></a>
-</section>
-<section class="viewer" aria-label="三路渲染对比">
-<div class="controls">
-<label><span class="label">任务</span><select aria-label="任务" id="task">
-<option value="grasp">RoboCasa365 · 双指抓取</option>
-<option value="doors">RoboCasa365 · 开双柜门</option>
-<option value="libero">LIBERO-Spatial · 黑碗放盘</option>
-<option value="robotwin">RoboTwin 2.0 · 方块排序 · 重建</option>
-</select></label>
-<div class="tabs" role="group" aria-label="渲染后端">
-<button data-mode="stock" aria-pressed="false">T2</button>
-<button data-mode="t3" aria-pressed="false">T3</button>
-<button data-mode="ascend" aria-pressed="true">ascend_render</button>
-</div>
-</div>
-<div class="stage">
-<div class="shots" id="shots">
-<figure><div class="lens"><img alt="" src="steward/pr-111/images/grasp-ascend-57.png"></div><figcaption><span>01</span> <b>左侧</b></figcaption></figure>
-<figure><div class="lens"><img alt="" src="steward/pr-111/images/grasp-ascend-57.png"></div><figcaption><span>02</span> <b>右侧</b></figcaption></figure>
-<figure><div class="lens"><img alt="" src="steward/pr-111/images/grasp-ascend-57.png"></div><figcaption><span>03</span> <b>腕部</b></figcaption></figure>
-</div>
-</div>
-<div class="meta" aria-live="polite"><div class="stat"><strong id="fps">31.58</strong><span>FPS</span></div>
-<div class="stat"><strong id="ms">31.67</strong><span>ms / 三路帧</span></div>
-<div class="frame" id="frame">第 57 帧 · 每路 256 × 256</div></div>
-</section>
-<noscript><p>可直接打开<a href="steward/pr-111/#s4">静态画面对比</a>。切换任务和渲染后端需开启 JavaScript。</p></noscript>
-<div class="details"><p id="scope">FPS 包含三路 RGB-D 渲染、同步和回读，不含物理仿真。画面取自指定帧，耗时为该任务采样均值。</p>
-<a href="steward/pr-111/#s4">并排查看三种后端 →</a></div>
-<div class="links"><a href="steward/pr-111/#s2">仿真完整循环</a><a href="steward/pr-111/#s3">跨数据集测试</a><a href="steward/pr-111/performance.csv" download>下载数据 CSV ↓</a></div>
-</main>
-<footer class="wrap"><span>jpl917 / Project Pages</span><a href="https://github.com/jpl917/steward/tree/58b3e7524137638ae7f49e8d40a2cc53e1bcedbe/ascend_render">Steward 源码 ↗</a></footer>
-<script src="viewer.js"></script>
-</body></html>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><img src="mark.svg" width="32" height="32" alt="">jpl917 <span>/</span> Project Pages</div>
+      <a href="https://github.com/jpl917/project-pages">GitHub 仓库 ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>项目报告</h1>
+        <p>开源项目的实验记录、画面对比与性能测试。</p>
+      </div>
+      <svg class="folio" viewBox="0 0 260 144" fill="none" aria-hidden="true">
+        <defs>
+          <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1" fill="#aecdc2"/>
+          </pattern>
+          <path id="page" d="M60 47 148 8 220 41 132 81Z"/>
+        </defs>
+        <path fill="url(#dots)" d="M0 0h260v144H0z"/>
+        <g stroke-linejoin="round" stroke="#08715e" stroke-width="1.5">
+          <use href="#page" y="52" fill="#15574e"/>
+          <use href="#page" y="35" fill="#65c4aa"/>
+          <use href="#page" y="18" fill="#cbecdf"/>
+          <use href="#page" fill="#f9fffc"/>
+          <path d="M85 47 113 35M95 52 139 32M105 57 149 37" stroke-width="3"/>
+          <path d="m134 24 14-6 24 11-14 6z" fill="#27a88a"/>
+        </g>
+      </svg>
+    </div>
+    <section aria-labelledby="list-title">
+      <div class="toolbar">
+        <h2 id="list-title">全部报告 <span id="count" aria-live="polite"></span></h2>
+        <label id="filter" hidden>
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input type="search" id="query" aria-label="搜索项目或报告" placeholder="搜索项目或报告" aria-controls="reports">
+        </label>
+      </div>
+      <ul id="reports">
+        <!-- 新报告放在列表顶部，每份报告使用一个 li。 -->
+        <li>
+          <a class="report" href="steward/pr-111/">
+            <div class="cover"><img src="steward/pr-111/images/doors-ascend-380.png" alt=""></div>
+            <div class="info">
+              <div class="meta"><strong>Steward</strong><span>PR #111</span><time datetime="2026-12-25">2026-12-25</time></div>
+              <h3>Ascend 三路渲染与实例分割</h3>
+              <p>对比 T2、T3 和 ascend_render 在 RoboCasa、LIBERO、RoboTwin 上的画面与性能。</p>
+            </div>
+            <span class="read">完整图文报告 <span aria-hidden="true">→</span></span>
+          </a>
+        </li>
+      </ul>
+      <p id="empty" hidden>未找到匹配的报告。<button type="button" id="reset">清除搜索</button></p>
+    </section>
+  </main>
+  <footer class="wrap"><a href="https://github.com/jpl917">@jpl917</a><span>GitHub Pages</span></footer>
+  <script>
+    const query = document.querySelector('#query');
+    const reports = [...document.querySelectorAll('#reports > li')];
+    function filterReports() {
+      const terms = query.value.trim().toLowerCase().split(/\s+/);
+      let count = 0;
+      for (const report of reports) {
+        const text = report.textContent.toLowerCase();
+        report.hidden = !terms.every(term => text.includes(term));
+        if (!report.hidden) count++;
+      }
+      document.querySelector('#count').textContent = count;
+      document.querySelector('#empty').hidden = count > 0;
+    }
+    document.querySelector('#filter').hidden = false;
+    query.addEventListener('input', filterReports);
+    document.querySelector('#reset').addEventListener('click', () => {
+      query.value = '';
+      filterReports();
+      query.focus();
+    });
+    window.addEventListener('pageshow', filterReports);
+    filterReports();
+  </script>
+</body>
+</html>

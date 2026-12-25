@@ -75,7 +75,7 @@ const tasks = [
 ];
 const picker = document.getElementById('task');
 const buttons = document.querySelectorAll('[data-mode]');
-const photos = document.querySelectorAll('figure');
+const photos = document.querySelectorAll('#shots figure');
 let mode = 'ascend';
 function update() {
   const data = tasks.find(t => t.key === picker.value);
@@ -85,7 +85,7 @@ function update() {
   document.getElementById('shots').style.setProperty('--aspect', data.w + ' / ' + data.h);
   photos.forEach((fig, i) => {
     const img = fig.querySelector('img');
-    img.src = 'steward/pr-111/images/' + [data.key,mode,data.frame].join('-') + '.png';
+    img.src = 'images/' + [data.key,mode,data.frame].join('-') + '.png';
     img.alt = data.name + ' · ' + name + ' · ' + data.cameras[i];
     fig.querySelector('b').textContent = data.cameras[i];
   });
