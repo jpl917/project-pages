@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用 RTX 2080 Max-Q 复现 InstantGS 的 Bicycle 场景，区分 COLMAP 预处理、训练与离线渲染，比较两种分辨率的 25 个测试视角。">
+  <title>InstantGS 在 RTX 2080 上的重建实测 · jpl917</title>
+  <link rel="icon" href="../../mark.svg">
+  <link rel="stylesheet" href="report.css">
+</head>
+<body>
+<header><a href="../../">← 返回项目报告</a><span>InstantGS　/　<time datetime="2026-12-25">2026.12.25</time></span></header>
+<main>
+  <div class="eyebrow">3D GAUSSIAN SPLATTING　 /　 MIP-NERF 360</div>
+  <h1>用 RTX 2080 跑 InstantGS，重建一辆自行车要多久？</h1>
+  <p class="lead">给定 169 张训练照片、相机位姿和稀疏点云，RTX 2080 Max-Q 用 <strong>11.49 秒</strong>训练出 221 万个高斯点。计入启动、读图、初始化和保存，训练进程共用 <strong>22.16 秒</strong>。两项计时都不含 COLMAP 预处理。</p>
+  <figure class="hero">
+    <video controls playsinline muted loop preload="none" width="1080" height="720" poster="media/cover.jpg" aria-label="绕自行车和长椅一周的连续新视角渲染">
+      <source src="media/orbit.mp4" type="video/mp4">
+      <a href="media/orbit.mp4">播放环绕视频</a>
+    </video>
+    <figcaption>
+      <span class="tag">BICYCLE　/　360°</span>
+      <h2>从车轮绕到长椅背后</h2>
+      <p>沿虚拟相机轨迹逐帧渲染。转到背面时，椅背遮住车架，车把和坐垫仍露在上方。</p>
+      <p>本页播放预渲染视频。原始输出为 1440 × 960，网页压缩至 1080 × 720。</p>
+      <a href="media/orbit.mp4">打开视频 ↗</a>　18 秒 · 30 fps
+    </figcaption>
+  </figure>
+  <nav aria-label="报告目录"><a href="#time">01　计时与结果</a><a href="#compare">02　画面对比</a><a href="#speed">03　加速原理</a><a href="#setup">04　复现条件</a></nav>
+  <section id="time">
+    <h2><b>01</b>从照片到模型，秒表从哪里开始？</h2>
+    <p>论文在单张 RTX 5090 上报告的 <strong>0.31–0.60 秒</strong>是三个数据集各自的平均训练时间。具体到本次的 Bicycle 场景，作者记录了 <strong>0.61 秒</strong>。要用自己的原始照片复现，还要先求出每张照片的拍摄位置、朝向和相机内参，并生成初始稀疏点云。<a href="https://arxiv.org/html/2612.29510v1#S4">论文 §4 与附录 C ↗</a></p>
+    <ol class="steps">
+      <li><small>输入准备 · 未计时</small><strong>COLMAP / SfM</strong>数据集已提供相机参数、位姿和 54,275 个稀疏点。</li>
+      <li class="focus"><small>训练循环 · 11.49 秒</small><strong>拟合高斯点</strong>根据多视角图像优化位置、形状、颜色和透明度。</li>
+      <li><small>独立评估 · 15.20 秒</small><strong>加载模型并渲染</strong>另起进程渲染 25 个测试视角，保存图片并评分。</li>
+    </ol>
+    <p>原版训练入口读取 COLMAP 格式的 <code>cameras.bin</code>、<code>images.bin</code> 和 <code>points3D.bin</code>，已有点云缓存时可读取 <code>points3D.ply</code>。换用其他工具生成兼容数据也可以。上游训练脚本在场景初始化和结构张量预计算之后开始计时，待 GPU 完成训练后停止计时，再写出模型。<a href="https://github.com/jonggul2/InstantGS/blob/e2a14b9df502f1dc5222d28f2b1e26707de389a2/scene/dataset_readers.py#L21-L65">输入代码</a> · <a href="https://github.com/jonggul2/InstantGS/blob/e2a14b9df502f1dc5222d28f2b1e26707de389a2/train.py#L16-L58">计时代码</a></p>
+    <h3>同一场景，两种训练分辨率</h3>
+    <div class="table"><table>
+      <thead><tr><th scope="col">指标</th><th scope="col">images_8</th><th scope="col">images_4</th></tr></thead>
+      <tbody>
+        <tr><th>输入宽 × 高</th><td>618 × 411</td><td>1237 × 822</td></tr>
+        <tr class="highlight"><th>训练循环</th><td>3.49 秒</td><td>11.49 秒</td></tr>
+        <tr><th>训练进程总计</th><td>13.60 秒</td><td>22.16 秒</td></tr>
+        <tr><th>评估进程总计</th><td>11.41 秒</td><td>15.20 秒</td></tr>
+        <tr><th>训练峰值显存</th><td>1.49 GiB</td><td>3.17 GiB</td></tr>
+        <tr><th>高斯点数</th><td>1,146,145</td><td>2,213,055</td></tr>
+        <tr><th>PSNR ↑</th><td>26.53 dB</td><td>25.25 dB</td></tr>
+        <tr><th>SSIM ↑</th><td>0.8256</td><td>0.7700</td></tr>
+        <tr><th>纯渲染 FPS ↑</th><td>941.47</td><td>273.51</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">每个设置跑一次。训练进程总计已包含训练循环。第一轮生成了稀疏点云缓存，第二轮复用该缓存。显存按项目统计值换算。FPS 丢弃前 5 帧，只计后 20 帧的 GPU 渲染和同步，未计入回读、编码、传输、写图或评分。</p>
+    <p>按论文的室外场景设置使用 <code>images_4</code> 时，本机 PSNR 和 SSIM 四舍五入后与作者报告的 25.25 dB 和 0.770 一致。两台机器的显卡、运行环境与 CUDA 实现均有差异，单次结果不能隔离每项因素对时间的影响。</p>
+  </section>
+  <section id="compare">
+    <h2><b>02</b>分数更高，细节也更好吗？</h2>
+    <p>两组图像分别与各自分辨率的实拍照片比较。低分辨率图像在缩小时会丢掉部分细节，较高的 PSNR 和 SSIM 并不能说明它保留了更多纹理。下面把同一机位的两张渲染图缩放到相同显示尺寸，拖动滑块观察差别。</p>
+    <div class="tools"><label>测试视角　<select id="view">
+      <option value="00007">08　侧面 · 辐条与草地</option>
+      <option value="00001">02　低机位 · 逆光树叶</option>
+      <option value="00018">19　高机位 · 椅面与车架</option>
+    </select></label><a href="views.csv" download>下载 25 个视角的指标 ↓</a></div>
+    <figure>
+      <div class="split" id="split">
+        <img id="fine" src="media/4-00007.png" alt="高分辨率训练模型的渲染结果" width="1237" height="822" loading="lazy">
+        <img id="coarse" src="media/8-00007.png" alt="低分辨率训练模型的渲染结果" width="618" height="411" loading="lazy">
+        <span class="left">618 × 411</span><span class="right">1237 × 822</span><i></i>
+        <input id="wipe" type="range" min="0" max="100" value="50" aria-label="左侧低分辨率图的显示比例">
+      </div>
+      <figcaption class="pair" aria-live="polite"><a id="a8" href="media/8-00007.png">左图 ↗　27.89 dB</a><a id="a4" href="media/4-00007.png">右图 ↗　26.06 dB</a></figcaption>
+    </figure>
+    <p>选取这三个机位是为了保留差异。第 2 个测试视角的相机贴近地面，树叶和天空交界处出现模糊，高清组 PSNR 只有 19.83 dB。第 19 个视角从上方观察，高清组达到 28.60 dB。它们分别是该组的最低分和最高分。</p>
+  </section>
+  <section id="speed">
+    <h2><b>03</b>InstantGS 为什么快？</h2>
+    <p>训练时，每调一次高斯点，系统都要将三维场景投影到图像上，算出和照片的差距，再据此更新参数。作者从三个地方节约时间。</p>
+    <ul>
+      <li><strong>把高斯点用在需要细节的位置。</strong>利用已有训练统计判断哪些区域缺少细节，选择性增加子点，再根据优化器记录估算删点的影响，优先移除影响小的点。</li>
+      <li><strong>降低每次更新的成本。</strong>合并 CUDA 内核，用 CUDA Graphs 减少调度与等待。将部分计算改为半精度，在一个内核中直接计算图像损失的梯度，减少中间数据的读写。</li>
+      <li><strong>用更少的迭代完成拟合。</strong>默认配置为 1,000 轮。第 400 轮和第 600 轮依次将训练宽高从输入的四分之一提升到二分之一、完整尺寸，第 800 轮将每批视角从 4 个减至 2 个。前期以较低代价确定结构，后期再细化纹理。</li>
+    </ul>
+    <figure class="chart">
+      <h3>逐步加入优化，训练耗时如何变化？</h3>
+      <p>作者消融实验 · RTX 5090 · Mip-NeRF 360 场景均值 · 秒</p>
+      <div><span>SAD-GS 基线</span><i style="--v:100%"></i><strong>40.80</strong></div>
+      <div><span>基础训练流程</span><i style="--v:63.73%"></i><strong>26.00</strong></div>
+      <div><span>加入密度控制</span><i style="--v:54.17%"></i><strong>22.10</strong></div>
+      <div><span>减少调度开销</span><i style="--v:29.9%"></i><strong>12.20</strong></div>
+      <div><span>优化存储与更新</span><i style="--v:18.75%"></i><strong>7.65</strong></div>
+      <div><span>优化光栅化与损失</span><i style="--v:4.36%"></i><strong>1.78</strong></div>
+      <div><span>完整训练策略</span><i style="--v:1.47%"></i><strong>0.60</strong></div>
+      <figcaption>每行包含前一行的优化。原始 3DGS 在同一数据集上平均耗时 820 秒。<a href="https://arxiv.org/html/2612.29510v1#S4.SS4">论文表 1–3 ↗</a></figcaption>
+    </figure>
+    <p>光栅化和损失计算的改动把 7.65 秒降至 1.78 秒，随后调整批量和迭代数才进入一秒以内。作者还测得，整次训练期间，GPU 二级缓存与显存间的传输量从 SAD-GS 的 34.93 TB 降至 0.48 TB。</p>
+  </section>
+  <section id="setup">
+    <h2><b>04</b>如何在 2080 上复现</h2>
+    <p><a href="https://github.com/jonggul2/InstantGS/tree/e2a14b9df502f1dc5222d28f2b1e26707de389a2">官方版本 e2a14b9</a> 要求 Linux、算力至少 8.0 的 NVIDIA GPU 和 575 以上驱动。本次使用 <strong>RTX 2080 Max-Q 8 GB</strong>，算力 7.5，驱动 532.09。运行环境为 WSL2、Ubuntu 24.04、Python 3.12.3、PyTorch 2.10.0+cu128 和 CUDA 12.9 编译器。</p>
+    <p>适配版用 warp 内线程交换实现最大值和最小值归约，把反向传播中一次 <code>m16n8k16</code> 矩阵乘改成两次 <code>m16n8k8</code>，以 FP32 累加。编译训练和离线渲染扩展，未构建官方 Vulkan 查看器。初始容量从 200 万调到 50 万，之后按需扩容。</p>
+    <details>
+      <summary>查看训练命令和验证方法</summary>
+      <p>以下是完成适配和编译后的训练参数。将数据放在 <code>data/bicycle</code>，低分辨率组将 <code>images_4</code> 换为 <code>images_8</code> 并使用单独的输出目录。</p>
+      <pre><code>python train.py -s data/bicycle -m output/bicycle4 \
+  --eval -i images_4 --compact_box_mult 0.25 \
+  --lambda_dssim 0.65 --initial_capacity 500000</code></pre>
+      <p>将 194 张照片按文件名排序，从第一张起每隔八张留出一张，其余 169 张用于训练。重新读入两个模型，核对浮点参数、50 组渲染和参考图片，并从 PNG 重算逐视角 PSNR。没有评估 LPIPS，也没有在 5090 上逐点验证适配内核与官方内核的数值等价性。</p>
+    </details>
+    <p class="note">结论仅覆盖 Bicycle 单场景。视角离开拍摄范围时，遮挡区域和背景可能出现模糊或浮点伪影。论文 §4.5 另将系统优化集成到可在线估计位姿的 i3DGS 中，其结果不能直接套用到这次离线训练。</p>
+  </section>
+  <footer><a href="../../">← 返回项目报告</a><div><a href="https://jonbarron.info/mipnerf360/">场景来源 · Mip-NeRF 360</a>　<a href="https://arxiv.org/abs/2612.29510">论文</a>　<a href="https://github.com/jonggul2/InstantGS">官方仓库</a></div></footer>
+</main>
+<script src="compare.js"></script>
+</body></html>
