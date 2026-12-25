@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="jpl917 的开源项目报告。比较 Steward 在 Ascend 910B3 上的三路渲染画面与性能，覆盖 RoboCasa365、LIBERO-Spatial 和 RoboTwin 2.0。">
+<title>jpl917 · 项目报告</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><img src="mark.svg" width="34" height="34" alt="">jpl917 <span>/</span> 项目报告</div>
+<a href="https://github.com/jpl917/project-pages">GitHub 仓库 ↗</a></div></header>
+<main class="wrap">
+<section class="intro">
+<div><div class="eyebrow"><span>STEWARD</span><i></i><a href="https://github.com/hengliao1972/steward/pull/111">PR #111 ↗</a></div>
+<h1>Ascend 三路渲染与实例分割</h1>
+<p>在单张 Ascend 910B3 上，对比三种渲染后端的同帧画面与性能。</p></div>
+<a class="go" href="steward/pr-111/">阅读完整报告 <span aria-hidden="true">→</span></a>
+</section>
+<section class="viewer" aria-label="三路渲染对比">
+<div class="controls">
+<label><span class="label">任务</span><select aria-label="任务" id="task">
+<option value="grasp">RoboCasa365 · 双指抓取</option>
+<option value="doors">RoboCasa365 · 开双柜门</option>
+<option value="libero">LIBERO-Spatial · 黑碗放盘</option>
+<option value="robotwin">RoboTwin 2.0 · 方块排序 · 重建</option>
+</select></label>
+<div class="tabs" role="group" aria-label="渲染后端">
+<button data-mode="stock" aria-pressed="false">T2</button>
+<button data-mode="t3" aria-pressed="false">T3</button>
+<button data-mode="ascend" aria-pressed="true">ascend_render</button>
+</div>
+</div>
+<div class="stage">
+<div class="shots" id="shots">
+<figure><div class="lens"><img alt="" src="steward/pr-111/images/grasp-ascend-57.png"></div><figcaption><span>01</span> <b>左侧</b></figcaption></figure>
+<figure><div class="lens"><img alt="" src="steward/pr-111/images/grasp-ascend-57.png"></div><figcaption><span>02</span> <b>右侧</b></figcaption></figure>
+<figure><div class="lens"><img alt="" src="steward/pr-111/images/grasp-ascend-57.png"></div><figcaption><span>03</span> <b>腕部</b></figcaption></figure>
+</div>
+</div>
+<div class="meta" aria-live="polite"><div class="stat"><strong id="fps">31.58</strong><span>FPS</span></div>
+<div class="stat"><strong id="ms">31.67</strong><span>ms / 三路帧</span></div>
+<div class="frame" id="frame">第 57 帧 · 每路 256 × 256</div></div>
+</section>
+<noscript><p>可直接打开<a href="steward/pr-111/#s4">静态画面对比</a>。切换任务和渲染后端需开启 JavaScript。</p></noscript>
+<div class="details"><p id="scope">FPS 包含三路 RGB-D 渲染、同步和回读，不含物理仿真。画面取自指定帧，耗时为该任务采样均值。</p>
+<a href="steward/pr-111/#s4">并排查看三种后端 →</a></div>
+<div class="links"><a href="steward/pr-111/#s2">仿真完整循环</a><a href="steward/pr-111/#s3">跨数据集测试</a><a href="steward/pr-111/performance.csv" download>下载数据 CSV ↓</a></div>
+</main>
+<footer class="wrap"><span>jpl917 / Project Pages</span><a href="https://github.com/jpl917/steward/tree/58b3e7524137638ae7f49e8d40a2cc53e1bcedbe/ascend_render">Steward 源码 ↗</a></footer>
+<script src="viewer.js"></script>
+</body></html>
