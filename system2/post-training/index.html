@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="从跨房间取杯任务出发，分析 Qwen4-35B-A3B 的具身后训练、通识回归评测、闭环决策与架构消融。">
+<title>具身导航与操作的 System 2 ｜ Qwen4 后训练与架构设计</title>
+<link rel="icon" href="../../mark.svg">
+<link rel="stylesheet" href="report.css">
+</head>
+<body id="top">
+<header><div class="wrap bar"><a href="../../">← 返回项目报告</a><span>System 2　/　技术方案　·　2026-12-26</span></div></header>
+<main class="wrap">
+<div class="hero">
+  <div>
+    <div class="kicker">QWEN4-35B-A3B　 /　 EMBODIED AI</div>
+    <h1>具身导航与操作的<br>System 2 如何训练？</h1>
+    <p>机器人在厨房抓住了杯子。去客厅途中，杯子滑落了。此时，系统能否撤销“正在持杯”，保留“已找到茶几”，并决定回到哪里重新搜索？</p>
+    <p><strong>建议首版保留 Qwen4 主干，先验证状态更新和闭环决策，再按失败原因决定是否增加几何编码器、记忆模块或专项专家。</strong></p>
+  </div>
+  <figure><img src="route.svg" width="400" height="336" alt="厨房到客厅的路线图，绿圈为操作站位，橙色虚线为伸手方向"><figcaption>任务示意图 · 绿色圆点标出取放站位，橙色虚线表示伸手方向。</figcaption></figure>
+</div>
+<div class="layout">
+<nav aria-label="报告目录">
+  <a href="#task">01　任务与分工</a>
+  <a href="#test">02　闭环实验</a>
+  <a href="#skills">03　24 项能力</a>
+  <a href="#training">04　SFT 与 RL</a>
+  <a href="#model">05　架构取舍</a>
+  <a href="#evaluation">06　验收与迭代</a>
+</nav>
+<article>
+<section id="task">
+<div class="kicker">01　/　任务与分工</div>
+<h2>从“到达桌边”到“能够抓取”</h2>
+<p>以“去厨房取白杯，放到客厅沙发旁的茶几上”为例。导航模块报告已到达桌边时，目标可能仍被水壶挡住，机械臂也可能够不到杯柄。System 2 要利用可见性、可达性和后续动作要求选择站位。只有在夹爪释放、白杯稳定落在指定茶几上且证据充分时，才可以宣布任务完成。</p>
+<p>这种分工可以参考 <a href="https://aihabitat.org/static/challenge/home_robot_ovmm_2023/OVMM.pdf">HomeRobot 的移动操作任务</a>、<a href="https://arxiv.org/abs/2403.19940">MoMa-Pos 的底盘站位研究</a>和 <a href="https://say-can.github.io/">SayCan 的技能可行性评估</a>。</p>
+<div class="diagram" role="group" aria-label="系统分层与执行反馈">
+  <div><b>System 2</b><span>理解指令和观测，提出子目标，选择技能，评估结果</span></div>
+  <small>↓ 计划与技能参数　　　　↑ 任务状态与证据</small>
+  <div><b>Agent</b><span>维护地图、物体身份和任务记忆，检查技能前置条件</span></div>
+  <small>↓ 核准后的指令　　　　　↑ 传感器与技能反馈</small>
+  <div><b>System 1</b><span>执行导航、抓取、放置，独立处理避障、限位与急停</span></div>
+</div>
+<h3>让同一个模型回答三个问题</h3>
+<dl>
+<dt>plan　完成任务需要满足什么条件？</dt>
+<dd>生成带依赖关系的子目标。单臂机器人若要把碗放进关闭的抽屉，就应先考虑如何腾出手开抽屉。每个子目标都要约定完成条件。</dd>
+<dt>decide　现在应当调用什么技能？</dt>
+<dd>指定动作、目标实例和执行约束。例如杯子可见但不可达时，选择调整站位，要求下一站位能看清杯子且右臂可达。精确位姿交给运动规划器求解。</dd>
+<dt>assess　刚才改变了什么，还有哪些事实可信？</dt>
+<dd>结合动作前后观测和夹爪信号，区分成功、失败和未知。发生掉落时撤销持杯状态，保留仍有证据支持的事实，记录最后可靠位置与时间，按需重新规划。</dd>
+</dl>
+</section>
+<section id="test">
+<div class="kicker">02　/　已有实验</div>
+<h2>同样执行了放置，下一步为什么不同？</h2>
+<p>用一个可独立判分的桌面任务隔离这个问题。MuJoCo 中的夹爪需要把红色方块放入蓝色托盘。首帧固定计划只在开始时规划，视觉规则闭环在每次技能执行后读取俯视图和夹爪状态，再选择下一步。</p>
+<aside><strong>证据范围</strong>　以下 120 局来自两套规则策略。它们验证了这组任务可以区分固定计划和反馈决策。Qwen4、SFT、RL、移动导航及真机效果均待测。</aside>
+<figure class="trial">
+  <div class="kicker">决策回放　/　布局种子 7</div>
+  <h3>切换放置后的观测</h3>
+  <div class="choices" role="group" aria-label="选择场景">
+    <button type="button" aria-pressed="true" data-case="offset">放偏</button>
+    <button type="button" aria-pressed="false" data-case="occluded">暂时遮挡</button>
+    <button type="button" aria-pressed="false" data-case="blocked">持续遮挡</button>
+    <button type="button" aria-pressed="false" data-case="normal">正常放置</button>
+  </div>
+  <div aria-live="polite">
+    <p id="seen">第 3 次决策时，夹爪已空，红块停在托盘外。</p>
+    <b>首帧固定计划</b><p id="fixed">抓取 → 放置 → 宣布完成（误报）</p>
+    <b>视觉规则闭环</b><p id="feedback">抓取 → 放置 → 重新抓取 → 放置 → 确认完成</p>
+  </div>
+  <figcaption>按实验动作日志重排。两种遮挡在第 3 次决策时看起来相同，重新观察后才会分化。</figcaption>
+</figure>
+<div class="table"><table>
+<caption>每种场景各运行 10 个布局种子，每个种子分别执行两种策略</caption>
+<thead><tr><th>场景</th><th>首帧固定计划</th><th>视觉规则闭环</th></tr></thead>
+<tbody>
+<tr><td>正常放置</td><td>10 次成功</td><td>10 次成功</td></tr>
+<tr><td>首次抓空</td><td>10 次空爪放置被拒</td><td>10 次重抓成功</td></tr>
+<tr><td>首次放偏</td><td>10 次误报完成</td><td>10 次纠正成功</td></tr>
+<tr><td>暂时遮挡</td><td>10 次未核实就结束</td><td>10 次观察后成功</td></tr>
+<tr><td>持续遮挡</td><td>10 次未核实就结束</td><td>10 次按预期求助</td></tr>
+<tr><td>初始已入盘</td><td>10 次直接成功</td><td>10 次直接成功</td></tr>
+</tbody>
+<tfoot><tr><th>自主成功</th><th>20 / 60（33.3%）</th><th>50 / 60（83.3%）</th></tr></tfoot>
+</table></div>
+<p><strong>为什么持续遮挡下的 10 次求助不算成功？</strong> 仿真真值显示红块确实在盘中，但策略没有看到足够证据。将求助、未核实和误报分别统计，才能区分物理执行能力与结果判断能力。</p>
+<details><summary>样本来源、判分规则与实验限制</summary>
+<p>汇总自项目实验记录 <code>benchmark_120.csv</code>，使用种子 7 至 16，6 个场景 × 10 个种子 × 2 套策略。每局最多 8 次决策。首次抓空时沿 Y 轴偏移 9.5 cm，放偏时改变首次释放位置。遮挡仅作用于决策相机，观察动作重新采图，未移动相机。</p>
+<p>判分器在策略宣布完成时独立检查方块边界、底部高度、速度和托盘可见性。入盘但不可见记为未核实，未入盘记为误报。固定相机和颜色规则已针对这一场景设计，场景等权的结果不能外推到自然任务分布。</p>
+</details>
+</section>
+<section id="skills">
+<div class="kicker">03　/　能力与数据</div>
+<h2>用 24 项能力定位失败原因</h2>
+<p>一次抓取失败，可能源于认错杯子、站位不可达或忽略了夹爪反馈。将这些原因拆成六组标签，既能指导补采数据，也能按能力统计回归。每条样本允许标注多项能力，线上仍使用三个接口。</p>
+<div class="skills">
+<div><h3>环境感知</h3><ol start="1"><li>场景理解</li><li>视觉目标定位</li><li>物体属性与状态识别</li><li>机器人自身状态理解</li></ol><p>摆放两个白杯，改变参照物或空闲机械臂，检查目标实例和执行臂是否同步改变。</p></div>
+<div><h3>空间与导航</h3><ol start="5"><li>三维空间推理</li><li>自我定位与视角转换</li><li>语义地图理解</li><li>目标搜索与主动探索</li><li>导航与操作协同</li></ol><p>保持杯子位置不变，改变视角或底盘位置，检验跨视角身份关联和站位可达率。</p></div>
+<div><h3>物理与操作</h3><ol start="10"><li>可供性理解</li><li>操作可行性判断</li><li>物理常识与因果推理</li><li>动作结果预测</li></ol><p>改变抽屉开度、支撑面积和目标高度，检查是否拒绝不可执行的放置。</p></div>
+<div><h3>规划与行动</h3><ol start="14"><li>指令与约束提取</li><li>长程任务分解</li><li>技能选择与参数生成</li><li>多步规划与动态重规划</li></ol><p>把双臂换成单臂，或封闭原来的通道，检验步骤依赖、动作参数与备选路线。</p></div>
+<div><h3>时序与记忆</h3><ol start="18"><li>视频时序理解</li><li>空间与物体记忆</li><li>任务记忆与状态更新</li></ol><p>只改变视频中间的滑落事件，保持最后一帧近似，检查能否撤销失效事实。</p></div>
+<div><h3>评估与恢复</h3><ol start="21"><li>进度与成功判断</li><li>失败检测与诊断</li><li>自主恢复与策略调整</li><li>不确定性管理与主动交互</li></ol><p>让目标在抓空、放偏、被遮挡之间变化，分别统计恢复、误报、未核实和求助。</p></div>
+</div>
+<h3>一条轨迹怎样产生多种监督？</h3>
+<p>在首次抓空、改变站位、再次抓取成功的一条轨迹中，抽取抓取前的图像标注目标和可达性，截取前后帧判断失败，利用下一步动作监督恢复决策，再将整段轨迹转成条件计划。构造历史样本时，只向策略提供当时已经获得的观测。</p>
+<p>划分数据时先按场景、物体实例和原始轨迹分组，再生成问答、多轮工具调用与视频样本。来自同一轨迹的相邻帧必须落在同一个集合，避免评测时见到训练画面的近似副本。</p>
+</section>
+<section id="training">
+<div class="kicker">04　/　后训练路线</div>
+<h2>如何提升具身能力，同时保留通识？</h2>
+<p>从 <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4-35B-A3B 官方后训练权重</a>起步。先用相同的提示模板、推理预算和视觉预处理测出原模型的表现。训练资源优先投向已经确认的短板，用原模型和上一轮最佳版本分别检查通识退化与具身遗忘。</p>
+<h3>第一步　混合监督微调（SFT）</h3>
+<p>先训练单图定位、多视角空间关系和状态识别，再加入多轮规划、执行评估与恢复轨迹。通用问答和开放式分析继续使用自然语言，只有需要程序执行的任务才强制采用工具协议。</p>
+<figure class="mix">
+  <div class="split"><b>通识 30%</b><b>具身 70%</b></div>
+  <figcaption>第一轮配比假设 · 按有效监督 token 统计，同时记录输入视觉 token 和训练开销。</figcaption>
+</figure>
+<div class="table"><table>
+<thead><tr><th>训练数据</th><th>占比</th><th>重点检查</th></tr></thead>
+<tbody>
+<tr><td>通用语言、知识与推理</td><td>12%</td><td>中英文、数学、代码与指令</td></tr>
+<tr><td>通用图文、OCR 与视频</td><td>13%</td><td>未见物体与开放式视觉问答</td></tr>
+<tr><td>通用工具调用与长上下文</td><td>5%</td><td>跨轮指令和工具选择</td></tr>
+<tr><td>具身场景与目标定位</td><td>10%</td><td>相似物体的实例区分</td></tr>
+<tr><td>三维空间与多视角</td><td>12%</td><td>坐标变换与视角关联</td></tr>
+<tr><td>物理、可供性与状态</td><td>8%</td><td>前置条件和动作后果</td></tr>
+<tr><td>导航与主动探索</td><td>10%</td><td>未知区域、遮挡与重复搜索</td></tr>
+<tr><td>操作规划与技能选择</td><td>10%</td><td>可达性和参数合法性</td></tr>
+<tr><td>时序与长程记忆</td><td>8%</td><td>历史证据与状态失效</td></tr>
+<tr><td>成功判断与失败恢复</td><td>8%</td><td>误报、重试与求助</td></tr>
+<tr><td>综合长程任务</td><td>4%</td><td>跨房间取放与目标变更</td></tr>
+</tbody></table></div>
+<p>将通识占比 20%、30%、40% 作为三组候选，控制总计算预算和训练样本来源，报告各组实际见到的具身样本量。如果出现回归，先检查回放任务的覆盖面，再对照降低学习率、限制可训练参数或在通识样本上加入原模型蒸馏。可参考<a href="https://arxiv.org/abs/2603.14493">多模态微调中的遗忘研究</a>。上述比例仍需针对本项目验证。</p>
+<h3>第二步　用可验证奖励训练决策</h3>
+<p>先选可由程序判定的任务。例如用目标框交并比评估定位，用地图判定方向与距离，用技能前置条件检查动作合法性。可试验 GRPO，对同一问题采样多个候选。若组内奖励经常相同，优先排查题目难度、采样多样性与判分器分辨率。</p>
+<h3>第三步　进入交互环境做多轮 RL</h3>
+<p>先在桌面取放和短距离搜索中验证技能调用，再将两者组合为跨房间移动操作。环境对最终成功给主要奖励，对新的有效进度给辅助奖励，扣除无效调用、错误结束和过多步骤的成本。要检查策略是否通过重复开合抽屉刷进度、过早求助或跳过验证获取高分。实时安全约束仍由底层强制执行。</p>
+<p>导航部分可以参考 <a href="https://arxiv.org/abs/2506.17221">VLN-R1 的两阶段训练</a>。本方案将策略输出限定在高层技能和目标，利用独立环境反馈判分。每轮 RL 都要复测通用问答、视觉、推理和工具调用，必要时穿插通识回放，并对照参考策略的 KL 约束。</p>
+</section>
+<section id="model">
+<div class="kicker">05　/　架构取舍</div>
+<h2>什么时候才值得改动模型？</h2>
+<p><a href="https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json">官方配置</a>包含视觉编码器和 256 个路由专家，每个 token 选择 8 个专家。<a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">模型卡</a>给出的原生上下文窗口为 100 万 token。以每秒 2 帧、每帧假设 512 个视觉 token 估算，30 分钟单相机观测就要约 184 万 token。决定哪些观测值得保留、哪些事实应当撤销，是长程任务必须解决的问题。</p>
+<aside><strong>先做一次信息对照。</strong> 如果把正确的物体位置和可达性作为诊断输入后，抓取决策大幅改善，应先排查几何感知、定位和数据关联。如果证据已经正确，模型仍然选择不可达的动作，则优先改进决策数据或奖励。诊断输入的成绩单列，不计入自主成功率。</aside>
+<h3>先验证三种输入改进</h3>
+<dl>
+<dt>① 外部记忆与可训练记忆</dt>
+<dd>由 Agent 保存地图、物体 ID、坐标系、最后观测时间、置信度和事件日志。对比最近关键帧、等预算历史检索和显式状态表。只有检索或压缩持续限制性能时，再增加可训练的记忆读写模块。</dd>
+<dt>② 机器人本体状态编码器</dt>
+<dd>给出同一组底盘位姿、末端位置、夹爪开度和接触信号，对照文本序列化与轻量 MLP 编码。比较不同本体上的可执行动作选择率、输入长度和决策延迟。先校准传感器时间戳、单位与参考坐标系。</dd>
+<dt>③ 几何编码与门控融合</dt>
+<dd>保留原始视觉语义路径。先比较 RGB 与增加深度、标定位姿后的工具输入，再用相同观测比较专用几何编码器。将几何特征投影并对齐到视觉位置，通过初值为零的可学习门控逐步注入。单目重建需要单独检验尺度误差。相关思路可参考 <a href="https://arxiv.org/abs/2603.27437">SpatialStack</a>。</dd>
+</dl>
+<h3>后续三个方向应满足更高的采用条件</h3>
+<div class="table"><table>
+<thead><tr><th>候选改动</th><th>触发条件</th><th>关键对照</th></tr></thead>
+<tbody>
+<tr><td>具身专项专家</td><td>LoRA 和独立 Adapter 遇到容量瓶颈，扩大共享参数训练引发通识回归。</td><td>对照门控 Adapter 与新增专家。记录路由负载、通识回归、显存与吞吐量。</td></tr>
+<tr><td>状态与价值预测头</td><td>文本判断的成功概率校准差，或者候选动作排序不稳定。</td><td>分别评测当前状态、单次技能成功率和长期回报。使用 GRPO 时无需强制增加价值头。</td></tr>
+<tr><td>动作条件世界模型</td><td>单步选择合理，但在开抽屉、持物运输等任务中持续出现延迟失败。</td><td>先预测动作后的结构化状态，再比较相同推理预算下前瞻规划带来的成功率增益。</td></tr>
+</tbody></table></div>
+<p>首轮参数实验可冻结视觉编码器与路由器，使用可卸载的 LoRA 作为基线。禁用分支后恢复通用路径，不能证明启用分支时通识能力也得到保留。验收必须覆盖实际部署配置。</p>
+</section>
+<section id="evaluation">
+<div class="kicker">06　/　验收与迭代</div>
+<h2>如何判断一个版本值得保留？</h2>
+<p>先选出各项通识回归都在允许范围内的版本，再比较具身任务表现。阈值应在训练前依据重复测量的波动和业务要求确定。单项明显退化不能被总分提升抵消。</p>
+<div class="table"><table>
+<thead><tr><th>实验</th><th>唯一主要变化</th><th>回答的问题</th></tr></thead>
+<tbody>
+<tr><td>M0</td><td>原始 Qwen4</td><td>原模型在哪类任务上出错？</td></tr>
+<tr><td>M1</td><td>混合 SFT</td><td>数据与监督能解决多少问题？</td></tr>
+<tr><td>M2</td><td>在 M1 上加入 RL</td><td>独立环境中的决策是否改善？</td></tr>
+<tr><td>M3 / M4 / M5</td><td>分别在 M2 上增加记忆、本体、几何输入</td><td>每一项额外信息或编码器各贡献多少？</td></tr>
+<tr><td>M6 / M7</td><td>先对照专项 Adapter，再组合已验证模块</td><td>模块能否互补，通识是否回归？</td></tr>
+<tr><td>M8 / M9</td><td>独立测试专家与预测头，最后测试世界模型</td><td>长期收益能否覆盖训练和部署成本？</td></tr>
+</tbody></table></div>
+<h3>每轮必须同时报告的指标</h3>
+<ul>
+<li><strong>通识保持。</strong> 对照原始权重及上一轮最佳版本。候选评测含 MMLU-Pro、IFEval、MMMU、OCRBench、Video-MME、BFCL，并补充中文、多轮、数学、代码和长上下文任务。固定提示、解码和视觉预算，逐项报告差值与不确定性。</li>
+<li><strong>自主完成。</strong> 以全部测试回合为分母，只有满足物理目标且证据充分的回合计成功。误报、未核实、求助、非法动作和超时分开计数。</li>
+<li><strong>故障恢复。</strong> 以实际注入可恢复故障的回合为分母，统计最终自主成功的比例。持续不可见的场景单独评估求助是否合理。</li>
+<li><strong>泛化与成本。</strong> 在未见房间、物体和机器人构型上复测，记录任务成功率、路径效率、站位可达率、决策延迟中位数与 P95、显存峰值和 RL 采样吞吐量。</li>
+</ul>
+<h3>第一轮最小可行实验</h3>
+<p>先复用桌面任务，对照更新观测与冻结首帧两种条件。用同一组场景和种子运行原始 Qwen4 与混合 SFT 版本，保留夹爪反馈与动作历史。由于冻结整条视觉路径也会影响技能定位，再增加一组仅冻结策略输入、技能仍用实时图像的对照，以区分反馈利用和定位误差。</p>
+<p>随后增加移动底盘与双房间取放，成对改变站位、目标位置和运输途中是否掉落。若提升只发生在熟悉布局，优先补充数据多样性。若跨视角定位和物体记忆仍是主要失败原因，再启动对应的架构实验。</p>
+<aside><strong>当前结论</strong>　已有桌面实验给出了可复查的闭环验收起点。接下来最有价值的结果，是在相同预算下测清原模型、SFT、RL 以及新增模块分别贡献了多少，并确认通识能力仍满足上线要求。</aside>
+</section>
+</article></div>
+</main>
+<footer class="wrap"><a href="../../">← 返回项目报告</a><a href="#top">回到顶部 ↑</a></footer>
+<script>
+const scenarios = {
+  offset: ['第 3 次决策时，夹爪已空，红块停在托盘外。','宣布完成（误报）','重新抓取 → 放置 → 确认完成'],
+  occluded: ['第 3 次决策时看不清托盘。重新观察一次后，红块在盘内可见。','宣布完成（未核实）','观察 → 确认完成'],
+  blocked: ['第 3 次决策时看不清托盘。连续观察两次后，遮挡仍然存在。','宣布完成（未核实）','观察 → 观察 → 求助'],
+  normal: ['第 3 次决策时，夹爪已空，红块在盘内清晰可见。','宣布完成（成功）','确认完成']
+};
+const buttons = document.querySelectorAll('[data-case]');
+for (const button of buttons) button.addEventListener('click', () => {
+  for (const choice of buttons) choice.setAttribute('aria-pressed',String(choice === button));
+  const [observation, fixed, feedback] = scenarios[button.dataset.case];
+  document.getElementById('seen').textContent = observation;
+  document.getElementById('fixed').textContent = '抓取 → 放置 → ' + fixed;
+  document.getElementById('feedback').textContent = '抓取 → 放置 → ' + feedback;
+});
+</script>
+</body>
+</html>

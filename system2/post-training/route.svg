@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 336" fill="none">
+<title>移动操作任务示意图</title>
+<desc>机器人在厨房取杯，绕过隔墙，前往客厅茶几旁放置。</desc>
+<defs>
+  <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#7eafa5" opacity=".44"/></pattern>
+  <g id="mug" stroke="#184d46" stroke-width="2.7"><path d="M9 -5h4a5 5 0 0 1 0 10H9"/><circle r="10" fill="white"/><circle r="6" fill="#ffd5a1" stroke="none"/></g>
+</defs>
+<rect width="400" height="336" fill="#e2f2ea"/>
+<rect width="400" height="336" fill="url(#grid)"/>
+<g stroke="#1a4f48" stroke-width="7" stroke-linecap="square">
+  <path d="M28 162V26H372V310H28V245M192 26V175M192 265V310"/>
+</g>
+<g stroke="#6c9c8e" fill="#b1d7cb" stroke-width="2">
+  <rect x="38" y="36" width="144" height="48" rx="5"/>
+  <rect x="38" y="89" width="44" height="64" rx="4"/>
+  <rect x="50" y="45" width="45" height="29" rx="6" fill="#d6eae0"/>
+  <circle cx="72" cy="60" r="4"/>
+  <circle cx="60" cy="108" r="10"/><circle cx="60" cy="134" r="8"/>
+  <rect x="209" y="37" width="148" height="63" rx="10"/>
+  <rect x="222" y="51" width="61" height="47" rx="5" fill="#d6eae0"/>
+  <rect x="283" y="51" width="61" height="47" rx="5" fill="#d6eae0"/>
+  <rect x="237" y="134" width="92" height="49" rx="19" fill="#fff8e9"/>
+</g>
+<path d="M36 202H95Q142 202 142 155V116" stroke="#05735f" stroke-width="4" stroke-dasharray="5 7" stroke-linecap="round"/>
+<path d="M142 116V175Q142 225 194 225H283" stroke="#05735f" stroke-width="4" stroke-linecap="round"/>
+<path d="m210 217 10 8-10 8" stroke="#05735f" stroke-width="4" stroke-linejoin="round"/>
+<g stroke="#05735f" stroke-width="4" fill="#fff"><circle cx="142" cy="116" r="8"/><circle cx="283" cy="225" r="8"/></g>
+<g stroke="#c36c29" stroke-dasharray="4 4" stroke-width="3"><path d="M142 104V74M283 211V173"/></g>
+<use href="#mug" x="142" y="59"/><use href="#mug" x="283" y="158"/>
+<circle cx="76" cy="202" r="22" fill="#106657" stroke="white" stroke-width="4"/>
+<path d="m68 191 22 11-22 11 4-11z" fill="#fff"/>
+<g font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="16" fill="#144c43">
+  <text x="54" y="279">厨房 · 取杯</text><text x="229" y="279">客厅 · 放置</text>
+</g></svg>
