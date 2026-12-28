@@ -101,6 +101,29 @@ button[aria-pressed=true]{background:var(--green);color:white;border-color:var(-
 .refs li{padding:10px 0;margin:0;border-bottom:1px solid var(--line)}
 .refs b{display:inline-block;width:125px}
 footer{border-top:1px solid var(--line)}
+.road{text-align:center}
+.road h3,.group h3{text-align:left;margin-bottom:16px}
+.start{background:#133d36;color:#e6f6ec;display:grid;gap:2px;padding:11px;border-radius:8px}
+.start b{color:white;font-size:18px}
+.start span,.arrow,.paths p,.paths span{font-size:15px}
+.arrow{padding:14px 0;color:var(--green);font-weight:600}
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.paths>div{background:#eef7f2;border:1px solid #c9e4d7;border-radius:9px;padding:17px}
+.paths>div+div{background:#fff5e6;border-color:#f3ddbb}
+.paths em{display:block;font:700 17px Consolas,monospace;background:white;padding:9px;border:1px solid var(--line);border-radius:5px;margin:10px 0;color:#0c5a4c}
+.paths>div+div em{color:#9a4a18}
+.paths p{margin:6px 0;line-height:1.7}
+.road figcaption{text-align:left}
+.dataset table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.dataset caption{text-align:left;font-size:18px;font-weight:bold;margin-bottom:15px}
+.dataset th,.dataset td{padding:10px;text-align:right;border-bottom:1px solid var(--line)}
+.dataset th:first-child{text-align:left}
+.dataset tbody th{font-weight:500}
+.dataset thead{color:var(--green)}
+.dataset tfoot{font-weight:bold;background:var(--pale)}
+.samples{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin-bottom:17px;text-align:center;font:600 18px Consolas,monospace}
+.samples>*{background:#e8eeea;color:var(--muted);border-radius:6px;padding:12px 0}
+.samples b{background:var(--green);color:white}
 @media(max-width:950px){
  .layout{display:block;max-width:774px;margin:auto}
  nav{position:static;margin:18px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -109,6 +132,13 @@ footer{border-top:1px solid var(--line)}
  .hero p:not(.tag,.version){font-size:16px}
 }
 @media(max-width:720px){
+ .paths{grid-template-columns:1fr}
+ .paths>div{padding:12px}
+ .dataset{padding:13px 10px}
+ .dataset table{font-size:clamp(11px,3.15vw,14px)}
+ .dataset th,.dataset td{padding:9px 4px}
+ .dataset caption{font-size:16px}
+ .arrow{font-size:13px}
  body{font-size:16px}
  .bar,footer{min-height:58px;font-size:12px}
  .bar span{font-size:11px;letter-spacing:-.02em}

@@ -3,76 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fast-RUA 如何把一行代码变成一次抓取？｜ DFlash2 与 Harness</title>
-<meta name="description" content="从一条 robot.goto 指令出发，拆解 Fast-RUA 的 DFlash2 推测解码、持久 Python 会话、三维测量、运动控制与强化学习反馈。">
+<title>Fast-RUA 如何学会用代码操控机器人？｜项目解析</title>
+<meta name="description" content="解读 Fast-RUA 如何用三维感知、专家示范、监督微调与在线 GRPO 训练机器人智能体，比较 LIBERO、RoboLab 和 Franka 真机结果，梳理模型与复现入口。">
 <link rel="icon" href="../../mark.svg">
-<link rel="stylesheet" href="report.css">
+<link rel="stylesheet" href="report.css?v=2">
 <script defer src="report.js"></script>
 </head>
 <body id="top">
-<header><div class="wrap bar"><a href="../../">← 返回项目报告</a><span>Fast-RUA　/　源码解读　·　<time datetime="2026-12-28">2026-12-28</time></span></div></header>
+<header><div class="wrap bar"><a href="../../">← 返回项目报告</a><span>Fast-RUA　/　项目解析　·　<time datetime="2026-12-28">2026-12-28</time></span></div></header>
 <main class="wrap">
 <div class="hero">
- <div><p class="tag">FAST-RUA　 /　 DFLASH2 + HARNESS</p>
- <h1>一行代码，如何变成<br>一次机器人抓取？</h1>
- <p>夹爪停在橙色方块上方。模型还要决定从哪里下探、何时闭合，以及抓空后怎么办。在 Fast-RUA 里，<strong>DFlash2 加快模型写出指令的速度，Harness 负责执行指令，把动作结果交还模型。</strong></p>
- <p class="version">源码版本 <a href="https://github.com/roboterax/Fast-RUA/tree/e1833be87b76a24d3c88aa76b9a32e22a8a583f8">e1833be8 ↗</a>　·　以 LIBERO 仿真为例</p></div>
+ <div><p class="tag">ROBOT-USE AGENT　 /　 具身智能</p>
+ <h1>Fast-RUA 如何学会<br>用代码操控机器人？</h1>
+ <p>让机械臂把橙色方块收进抽屉。它得认出目标，量出方块和把手的位置，还得在抓空时重新观察。Fast-RUA 让视觉语言模型用 Python 组织这些动作，再从仿真示范和自己的尝试中学习。</p>
+ <p class="version">项目解析　·　<a href="https://github.com/roboterax/Fast-RUA/tree/e1833be87b76a24d3c88aa76b9a32e22a8a583f8">源码 e1833be8 ↗</a>　·　论文与公开实现</p></div>
  <img src="arm.svg" width="500" height="410" alt="相机观测桌面，夹爪对准橙色方块，虚线标示下探方向">
 </div>
 <div class="layout">
 <nav aria-label="报告目录">
- <a href="#boundary">01　计时边界</a>
- <a href="#decode">02　推测解码</a>
- <a href="#harness">03　执行闭环</a>
- <a href="#trace">04　追踪一次抓取</a>
- <a href="#learning">05　训练与证据</a>
- <a href="#sources">06　源码与资料</a>
+ <a href="#project">01　项目全貌</a>
+ <a href="#learning">02　示范与强化学习</a>
+ <a href="#harness">03　机器人如何行动</a>
+ <a href="#boundary">04　实时推理</a>
+ <a href="#evidence">05　仿真与真机结果</a>
+ <a href="#models">06　模型与复现路线</a>
+ <a href="#sources">07　源码与资料</a>
 </nav>
 <article>
-<section id="boundary">
- <h2><small>01</small>「低于一秒」量的是哪一段？</h2>
- <p>一次抓取往往需要多轮决策。先看其中一轮。相机给出当前画面，模型生成一段 Python，执行环境运行代码并返回结果。下一轮，模型根据结果决定是否继续。</p>
- <figure class="timeline">
-  <div class="ruler"><span>提交当前观测</span><span>收到完整工具调用</span></div>
-  <div class="phases">
-   <div><b>模型推理</b><span>读入图文，生成代码</span></div>
-   <div><b>工具执行</b><span>测量或移动</span></div>
-   <div><b>反馈</b><span>结果与图像</span></div>
+<section id="project">
+ <h2><small>01</small>Fast-RUA 学的是什么？</h2>
+ <p><strong>Fast-RUA 训练的是一个会使用机器人工具的视觉语言模型。</strong>项目以 Qwen3.8-27B 为主干。给定任务、相机画面和历史反馈，模型选择下一段要执行的代码。三维感知工具负责测量，控制器负责连续运动。每次执行的结果又成为后续决策的依据。</p>
+ <p>这个分工同时解决两个问题。专用工具减少了模型在文字里反复计算相机几何的需要。简短示范让模型少写冗长推理，既缩短了用户等待下一步的时间，也降低了在线强化学习反复试错时的生成开销。</p>
+ <figure class="road">
+  <h3>从仿真示范到两条部署路线</h3>
+  <div class="start"><b>Qwen3.8-27B</b><span>读懂场景、指令和交互历史</span></div>
+  <div class="arrow">↓　监督微调 · 机器人操作 + 通用视觉问答</div>
+  <div class="paths">
+   <div><b>仿真评测路线</b><p>四个仿真环境的专家示范</p><em>27B-SFT</em><span>↓　LIBERO 在线 GRPO</span><em>27B-RL</em><p>在未参与训练的 RoboLab-120 上验证迁移能力</p></div>
+   <div><b>真机部署路线</b><p>仿真示范包含 11 类 FR3 定制任务</p><em>27B-Real</em><span>↓　相机标定与硬件适配</span><p>在 FR3 机械臂与 2F-85 夹爪上评测</p></div>
   </div>
-  <figcaption>绿色区间是论文的单轮推理计时范围。各段宽度仅用于说明先后顺序。</figcaption>
+  <figcaption>两条路线复用 Python 工具接口，使用不同的训练数据配方。详见<a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/docs/real_robot.md">真机模型说明</a>。</figcaption>
  </figure>
- <p><a href="https://arxiv.org/html/2612.06021v1">论文图 5 及正文</a>报告的单轮推理延迟低于 1 秒。假如模型写下 <code>robot.goto(target)</code>，计时会在收到完整调用时结束。夹爪到达目标、闭合、检查物体有没有滑落，都需要额外时间。</p>
- <p>要找出瓶颈，可以分别记录三个时段。首个 token 到达前，重点检查图像输入和上下文处理。生成代码期间，观察解码吞吐与草稿接受率。调用返回后，再分别看分割、运动和取图耗时。</p>
+ <h3>与直接预测动作的 VLA 有什么差别？</h3>
+ <p>对同一个“打开抽屉”指令，直接预测动作序列的视觉语言动作模型（VLA）可以输出接下来若干步的位姿变化和夹爪动作。Fast-RUA 的一次决策可以先量出把手位置，再让夹爪接近，最后请求腕部图像。它把连续轨迹的执行交给独立控制模块。</p>
+ <p>这让每次测量和控制调用都能被检查，也带来明确的约束。如果深度估计有偏差，或者任务需要持续感知接触力，写出正确的 Python 仍可能抓不稳物体。工具精度和底层控制能力决定了哪些动作真正可行。</p>
 </section>
-<section id="decode">
- <h2><small>02</small>DFlash2 如何少跑几轮大模型？</h2>
- <p>普通自回归解码每轮确定一个新 token。即使缓存了历史的键和值，下一轮也得等这个 token 确定后才能开始。推测解码利用了一个差别。<strong>逐个猜出后文需要串行计算，但给定一段候选后，主模型可以并行评估多个位置。</strong></p>
- <ol class="steps">
-  <li><b>并行起草。</b> DFlash2 利用目标模型的隐藏状态，通过块扩散在一次草稿前向计算中给出多个位置的候选。轻量选择器依次参考前一个选择，拼出一条连贯路径。</li>
-  <li><b>主模型验证。</b> Fast-RUA 的 27B 模型在一次前向计算中评估这条候选路径。因果注意力让每个位置只看到它之前的前缀。</li>
-  <li><b>提交可接受的前缀。</b> 遇到第一个拒绝位置时，解码器给出修正 token。后面的候选基于已经改变的前缀，整段作废。若全部通过，主模型还可再给出一个 token。</li>
- </ol>
- <figure class="demo">
-  <div class="demohead"><h3>试一试，改变接受长度</h3><span>贪心解码示意</span></div>
-  <label for="accepted">连续接受的草稿位置 <output id="number" for="accepted">4 / 7</output></label>
-  <input id="accepted" type="range" min="0" max="7" value="4" step="1">
-  <div class="legend"><span>✓ 接受</span><span>× 拒绝</span><span>– 丢弃</span></div>
-  <div id="tokens" class="tokens" aria-label="候选序列"><i>robot</i><i>.</i><i>goto</i><i>(</i><i class="bad">box</i><i class="off">.</i><i class="off">center</i></div>
-  <p class="compact">本轮确定的前缀</p>
-  <pre><code id="prefix">robot.goto(cube</code></pre>
-  <p id="reason" aria-live="polite">前 4 个位置通过。主模型把第 5 个位置的 box 修正为 cube，后两个位置需要重新生成。</p>
-  <figcaption>为方便阅读，这里把代码分成 7 个示意片段。实际 tokenizer 的切分可能不同，未运行模型测速。</figcaption>
+<section id="learning">
+ <h2><small>02</small>先模仿成功示范，再从自己的尝试中学习</h2>
+ <h3>第一步 · 把一条成功轨迹拆成多次决策</h3>
+ <p>教师模型 GPT-6 Astra 在仿真中操作同一套工具。仿真器的终局判定用于离线筛选成功轨迹，判定本身从模型历史中移除。假设一个任务用了十轮，训练时就能得到十个“截至此刻看到了什么、下一步应该写什么”的样本。</p>
+ <figure class="dataset">
+  <table>
+   <caption>论文中机器人操作 SFT 训练集的组成</caption>
+   <thead><tr><th>仿真环境</th><th>任务设置</th><th>轨迹</th><th>决策样本</th></tr></thead>
+   <tbody>
+    <tr><th>RoboDojo</th><td>50</td><td>594</td><td>11,803</td></tr>
+    <tr><th>LIBERO-PRO</th><td>155</td><td>1,240</td><td>8,929</td></tr>
+    <tr><th>RoboTwin 2.0</th><td>50</td><td>482</td><td>4,341</td></tr>
+    <tr><th>RoboCasa</th><td>51</td><td>477</td><td>8,859</td></tr>
+   </tbody>
+   <tfoot><tr><th>合计</th><td>306</td><td>2,793</td><td>33,932</td></tr></tfoot>
+  </table>
+  <figcaption>据<a href="https://roboterax.github.io/Fast-RUA/">项目公开数据表</a>。每个决策样本监督当前轮的回答，包含的历史消息只提供上下文。</figcaption>
  </figure>
- <h3>项目里为什么写的是 7？</h3>
- <p><a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/serving/serve_vllm.sh#L40-L85">启动脚本</a>默认让 vLLM 每轮最多起草 7 个 token。它配置了独立的 <code>Qwen3.8-27B-DFlash2</code> 草稿权重，机器人决策仍由 Fast-RUA 主模型确定。</p>
- <pre class="config"><code>SPEC_METHOD=dflash
-NUM_SPECULATIVE_TOKENS=7
-DRAFT_MODEL=…/Qwen3.8-27B-DFlash2</code></pre>
- <p>脚本指定 <code>draft_sample_method="probabilistic"</code>。上面的交互演示用逐位置匹配解释贪心情形。随机采样时，标准无损推测解码根据主模型与草稿的概率做接受或拒绝，并在拒绝处校正采样，从而保留主模型的目标分布。两次独立采样仍可能产生不同代码。</p>
- <aside><b>7 个候选能加速 7 倍吗？</b>一次只接受 1 个候选时，起草和验证的开销仍然存在。要测实际收益，应在同一主模型、硬件、并发量和观测序列下，对照 <code>none</code> 与 <code>dflash</code> 的延迟。项目也支持 <code>mtp</code>，要求权重保留多 token 预测头。论文中的亚秒结果没有单独给出 DFlash2 的加速倍数。</aside>
+ <h3>第二步 · 学会简短操作，同时保留视觉推理</h3>
+ <p>如果只让模型练习短工具调用，它可能逐渐不擅长读图表、理解空间关系。作者在监督微调（SFT）中混合了两种任务。操作样本关闭思考模式，目标是简洁的文字和可执行代码。视觉问答（VQA）样本保留基座模型开启思考时生成的推理和答案。</p>
+ <p>两类样本各取一半。训练器先在每一类内部按目标 token 求平均损失，再等权相加。这样，较长的 VQA 回答不会因为 token 多就主导一次更新。</p>
+ <aside><b>训练配置。</b> <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/sft/README.md">公开 SFT 配方</a>冻结视觉编码器，使用 DeepSpeed ZeRO-2，全局批量为 64，学习率为 10<sup>−5</sup>，训练 2 轮。SFT 可以直接读取已记录的轨迹。论文用的是 Action 数据，仓库另有带简短推理的 Action-Reasoning 版本。</aside>
+ <h3>第三步 · 在 LIBERO 里用任务结果优化多轮策略</h3>
+ <p>从 SFT 权重出发，模型在 LIBERO 的空间、物体、目标和长序列四组任务中自行选择动作。每个任务和初始状态采样 8 条完整轨迹，仿真器只在结束时给出成功 1 或失败 0。模型调用 <code>finish</code> 能结束尝试，成功与否仍由环境判定。</p>
+ <figure class="group">
+  <h3>同一个初始场景，八次独立尝试</h3>
+  <div class="samples" aria-label="八次尝试中三次成功、五次失败"><b>1</b><span>0</span><span>0</span><b>1</b><span>0</span><b>1</b><span>0</span><span>0</span></div>
+  <p>这组示例的平均奖励是 3/8。用组内均值和标准差归一化后，成功轨迹得到正优势，失败轨迹得到负优势。策略更新倾向于提高成功轨迹中生成行为的概率。</p>
+  <figcaption>教学示例。按<a href="https://arxiv.org/html/2612.06021v1">论文公式 3</a>，同一轨迹中由策略生成的文字和 Python 共享轨迹优势。相机图像和工具返回值只作上下文。</figcaption>
+ </figure>
+ <p>八次全对或全错时，组内没有相对奖励差异。作者只用既有成功又有失败的组更新策略，并降低全对初始状态的后续采样频率。终局奖励容易验证，但它无法直接指出一条失败轨迹究竟错在定位、抓取还是放置。</p>
 </section>
 <section id="harness">
- <h2><small>03</small>Harness 怎样把代码接到机器人上？</h2>
+ <h2><small>03</small>模型如何通过 Harness 操作机器人？</h2>
  <p>把 Harness 理解为模型与机器人之间的运行环境。它把传感器、几何计算和动作控制封装成 Python 接口，也负责每次任务从开始到结束的交互。模型能用哪些函数、看到哪些反馈，都取决于这层设计。</p>
  <figure class="stack">
   <div><b>模型服务</b><span>Qwen 生成工具调用，DFlash2 协助解码</span></div>
@@ -99,9 +108,8 @@ DRAFT_MODEL=…/Qwen3.8-27B-DFlash2</code></pre>
  <dt>结果反馈</dt><dd>Harness 把打印内容、错误和请求的图像返回模型，记录代码与执行前后的步数。遇到不可达位姿，未捕获的 <code>NotExecuted</code> 会中断当前代码单元，模型可以根据反馈重新规划。</dd>
  </dl>
  <p class="note">换成真机时，可以沿用相近的工具接口。相机标定、坐标变换、夹爪尺寸、运动约束和驱动仍由各硬件适配器处理。</p>
-</section>
-<section id="trace">
- <h2><small>04</small>追踪一次抓取，看看模型何时该重试</h2>
+
+ <h3 id="trace">追踪一次抓取，看看模型何时该重试</h3>
  <p>任务是夹起桌上唯一的橙色方块。依次选择下方步骤，观察同一 Python 会话如何复用测量结果。最后一步可切换夹持结果，比较下一轮决策。</p>
  <div class="walk">
   <div class="choices" role="group" aria-label="选择抓取步骤">
@@ -123,10 +131,52 @@ robot.look("agentview")</code></pre>
  <h3>一次决策、一次工具调用和一个控制步有什么区别？</h3>
  <p>例如，模型可以在同一轮写出移动、打印结果和请求图像三行代码。Harness 执行这一个 Python 单元，其中移动可能消耗多个仿真步，查看图像则不消耗 LIBERO 运动步数。<strong>只有工具结果回到模型后，模型才能根据新画面再做决策。</strong>需要先确认抓取是否成功时，把后续搬运留到下一轮更容易纠错。</p>
 </section>
-<section id="learning">
- <h2><small>05</small>工具接口怎样影响训练和成功率？</h2>
- <p>采集示范时，教师模型通过工具操作仿真环境，成功轨迹被拆成逐轮样本。监督微调（SFT）让模型学习根据图像和交互历史生成简短决策及代码。训练直接读取样本，可以不启动仿真器。</p>
- <p>在线强化学习（RL）则重新运行环境。LIBERO 的默认 GRPO 配置对同一初始状态采样 8 条轨迹。仿真器判定成功给 1，失败给 0。<a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/src/fast_rua/envs/rua_harness/env.py#L239-L319">环境封装</a>在终止时才返回奖励。模型调用 <code>finish</code> 只能结束尝试，不能自行判定成功。</p>
+<section id="boundary">
+ <h2><small>04</small>Fast-RUA 为什么能在一秒内返回决策？</h2>
+ <p>Fast-RUA 先从输出长度入手。工具承担三维计算，示范训练让模型把决策压缩到每轮约 100～300 个 token。服务端再利用前缀缓存和推测解码降低生成开销。理解这些手段的收益，首先要分清一轮决策和一次动作的计时边界。</p>
+ <figure class="timeline">
+  <div class="ruler"><span>提交当前观测</span><span>收到完整工具调用</span></div>
+  <div class="phases">
+   <div><b>模型推理</b><span>读入图文，生成代码</span></div>
+   <div><b>工具执行</b><span>测量或移动</span></div>
+   <div><b>反馈</b><span>结果与图像</span></div>
+  </div>
+  <figcaption>绿色区间是论文的单轮推理计时范围。各段宽度仅用于说明先后顺序。</figcaption>
+ </figure>
+ <p><a href="https://arxiv.org/html/2612.06021v1">论文图 5 及正文</a>报告的单轮推理延迟低于 1 秒。假如模型写下 <code>robot.goto(target)</code>，计时会在收到完整调用时结束。夹爪到达目标、闭合、检查物体有没有滑落，都需要额外时间。</p>
+ <p>要找出瓶颈，可以分别记录三个时段。首个 token 到达前，重点检查图像输入和上下文处理。生成代码期间，观察解码吞吐与草稿接受率。调用返回后，再分别看分割、运动和取图耗时。</p>
+
+ <h3 id="decode">部署时，DFlash2 还能加速生成代码</h3>
+ <p>普通自回归解码每轮确定一个新 token。即使缓存了历史的键和值，下一轮也得等这个 token 确定后才能开始。<strong>一旦草稿模型给出一段候选后文，主模型就可以并行评估多个位置。</strong></p>
+ <ol class="steps">
+  <li><b>并行起草。</b> DFlash2 利用目标模型的隐藏状态，通过块扩散在一次草稿前向计算中给出多个位置的候选。轻量选择器依次参考前一个选择，拼出一条连贯路径。</li>
+  <li><b>主模型验证。</b> Fast-RUA 的 27B 模型在一次前向计算中评估这条候选路径。因果注意力让每个位置只看到它之前的前缀。</li>
+  <li><b>提交可接受的前缀。</b> 遇到第一个拒绝位置时，解码器给出修正 token。后面的候选基于已经改变的前缀，整段作废。若全部通过，主模型还可再给出一个 token。</li>
+ </ol>
+ <figure class="demo">
+  <div class="demohead"><h3>试一试，改变接受长度</h3><span>贪心解码示意</span></div>
+  <label for="accepted">连续接受的草稿位置 <output id="number" for="accepted">4 / 7</output></label>
+  <input id="accepted" type="range" min="0" max="7" value="4" step="1">
+  <div class="legend"><span>✓ 接受</span><span>× 拒绝</span><span>– 丢弃</span></div>
+  <div id="tokens" class="tokens" aria-label="候选序列"><i>robot</i><i>.</i><i>goto</i><i>(</i><i class="bad">box</i><i class="off">.</i><i class="off">center</i></div>
+  <p class="compact">本轮确定的前缀</p>
+  <pre><code id="prefix">robot.goto(cube</code></pre>
+  <p id="reason" aria-live="polite">前 4 个位置通过。主模型把第 5 个位置的 box 修正为 cube，后两个位置需要重新生成。</p>
+  <figcaption>为方便阅读，这里把代码分成 7 个示意片段。实际 tokenizer 的切分可能不同，未运行模型测速。</figcaption>
+ </figure>
+ <h3>项目里为什么写的是 7？</h3>
+ <p><a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/serving/serve_vllm.sh#L40-L85">启动脚本</a>默认让 vLLM 每轮最多起草 7 个 token。它配置了独立的 <code>Qwen3.8-27B-DFlash2</code> 草稿权重，机器人决策仍由 Fast-RUA 主模型确定。</p>
+ <pre class="config"><code>SPEC_METHOD=dflash
+NUM_SPECULATIVE_TOKENS=7
+DRAFT_MODEL=…/Qwen3.8-27B-DFlash2</code></pre>
+ <p>脚本指定 <code>draft_sample_method="probabilistic"</code>。上面的交互演示用逐位置匹配解释贪心情形。随机采样时，标准无损推测解码根据主模型与草稿的概率做接受或拒绝，并在拒绝处校正采样，从而保留主模型的目标分布。两次独立采样仍可能产生不同代码。</p>
+ <aside><b>7 个候选能加速 7 倍吗？</b>一次只接受 1 个候选时，起草和验证的开销仍然存在。要测实际收益，应在同一主模型、硬件、并发量和观测序列下，对照 <code>none</code> 与 <code>dflash</code> 的延迟。项目也支持 <code>mtp</code>，要求权重保留多 token 预测头。论文中的亚秒结果没有单独给出 DFlash2 的加速倍数。</aside>
+</section>
+<section id="evidence">
+ <h2><small>05</small>仿真里学会的操作能迁移多远？</h2>
+ <h3>在训练环境里，模型学得有多快？</h3>
+ <p>论文报告，LIBERO 训练曲线在第 30 次 RL 更新达到 <strong>88.76%</strong> 成功率，耗时约 10 小时，估计使用约 650 GPU 小时。该指标描述训练过程。要判断模型能否处理未见过的场景，需再看留出的 RoboLab 任务。</p>
+ <h3>换到未参与这条训练路线的 RoboLab</h3>
  <figure class="chart">
   <h3>RoboLab-120 零样本任务成功率</h3>
   <p class="compact">Qwen3.8-27B　·　作者报告值</p>
@@ -140,13 +190,47 @@ robot.look("agentview")</code></pre>
   <figcaption>数据来自<a href="https://arxiv.org/html/2612.06021v1">论文图 4 和消融实验</a>。5.4% 为论文引用的 PEAR 基线。SFT 和 SFT + RL 在相同 120 项任务上比较，每项使用两个随机种子。</figcaption>
  </figure>
  <p>作者报告，基座搭配 3D Harness 后成功率从 5.4% 提高到 20.0%，相差 14.6 个百分点。这里比较的是整套接口，无法单独算出 SAM3 或某个几何函数的贡献。SFT 后再做 LIBERO 强化学习，成功率从 42.1% 升至 50.8%，提高 8.7 个百分点。</p>
- <p><strong>阅读这些结果时要分清两个问题。</strong>任务成功率衡量模型能否借助工具完成操作。DFlash2 的收益要用相同策略下的解码延迟衡量。本文只核对公开源码和论文数据，未独立复测成功率或推理速度。</p>
+
+ <p>同样在 RoboLab 上，跳过 SFT 直接做 RL 的结果为 45.0%。先 SFT 再做 RL 的结果高出 5.8 个百分点。这个对照有助于区分两阶段训练的作用。</p>
+ <h3>换到真机，五个任务各做十次</h3>
+ <p>作者在 Franka Research 3 上使用外部及腕部 RGB-D 相机。基座和 Fast-RUA 使用同一套工具接口。下表将作者报告的比例换算为每 10 次试验的成功次数。</p>
+ <figure class="dataset">
+  <table>
+   <caption>真机操作成功次数</caption>
+   <thead><tr><th>任务</th><th>基座 + Harness</th><th>Fast-RUA</th></tr></thead>
+   <tbody>
+    <tr><th>积木按颜色入抽屉</th><td>0 / 10</td><td>5 / 10</td></tr>
+    <tr><th>试管按盖子颜色分类</th><td>3 / 10</td><td>8 / 10</td></tr>
+    <tr><th>把笔放进杯子</th><td>2 / 10</td><td>7 / 10</td></tr>
+    <tr><th>递交小树</th><td>3 / 10</td><td>7 / 10</td></tr>
+    <tr><th>补齐算式拼块</th><td>1 / 10</td><td>8 / 10</td></tr>
+   </tbody>
+   <tfoot><tr><th>总体成功率</th><td>18% · 9/50</td><td>70% · 35/50</td></tr></tfoot>
+  </table>
+  <figcaption>来源为<a href="https://roboterax.github.io/Fast-RUA/">作者项目页</a>和论文表 2。白板解方程和汉诺塔是另外两项定性演示，未计入这 50 次试验。</figcaption>
+ </figure>
+ <aside><b>如何理解真机零样本？</b>团队没有用真实机器人示范微调，但为真机版准备了对齐 FR3 的仿真任务，覆盖开关抽屉、插笔和汉诺塔等技能。零样本指从模拟器直接部署到物理设备，不能据此推断模型从未见过相近技能。每个任务只有 10 次试验，结果也无法代表任意机械臂或任意物体。</aside>
+</section>
+<section id="models">
+ <h2><small>06</small>想复现 Fast-RUA，应该从哪里开始？</h2>
+ <p>先确定评测问题，再选权重。项目发布了多种规模的 SFT 权重、仿真 RL 版本和真机专用版本。把训练配方不同的权重混用，会改变评测结论。</p>
+ <dl class="duties">
+  <dt>跑通仿真</dt><dd>用 <code>Fast-RUA-27B-RL</code> 配合 SAM3，从 <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/examples/eval/eval_libero.sh">LIBERO 单任务脚本</a>开始。先检查图像、测量结果和控制步记录，再用相同设置切到 <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/examples/eval/eval_robolab.sh">RoboLab</a>。默认加速模式还需匹配的 DFlash2 权重。</dd>
+  <dt>比较训练阶段</dt><dd>固定任务、初始状态、提示词和解码参数，对照 <code>27B-SFT</code> 与 <code>27B-RL</code>。从 SFT 继续训练可查看 <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/rl/scripts/run_rl_libero.sh">在线训练入口</a>。仓库发布的 RL 权重标注为 44 次更新，论文中 30 次更新是训练曲线上的观测点。</dd>
+  <dt>复现 SFT</dt><dd>准备 Qwen3.8-27B 基座、Action 和 VQA 数据。按数据集原目录解开图片分片，先用 <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/sft/scripts/run_sft_qwen27b.sh">SFT 脚本</a>的 <code>--check-data</code> 检查样本与监督边界，再启动多卡训练。</dd>
+  <dt>比较模型规模</dt><dd>在相同 SFT 数据下，4B、9B、27B 的 RoboLab 成功率依次为 18.3%、30.8%、42.1%。另有 Qwen4-35B-A3B-SFT 权重，未纳入上述论文对照。</dd>
+  <dt>研究真机迁移</dt><dd>查看 <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/docs/real_robot.md">27B-Real 的仿真数据配方</a>。该分支使用 2,353 条轨迹、31,327 个操作决策，含 RoboLab 数据，不能用来复现前面的 RoboLab 留出评测。更换硬件时先阅读<a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/docs/real_robot_adaptation.md">适配说明</a>。</dd>
+ </dl>
+ <p><strong>判断一次失败，从哪一步开始偏离目标查起。</strong>选错方块时先看掩码和相机视角，抓偏时核对深度与坐标变换，抓空仍继续搬运时查看模型是否读到反馈。只有当延迟主要出在代码生成时，才值得优先调推测解码。</p>
+ <p class="note">本文依据公开论文、项目资料和固定版本源码整理。交互部分为教学示意，未独立复测模型速度、训练成本或任务成功率。</p>
 </section>
 <section id="sources">
- <h2><small>06</small>源码与资料</h2>
- <p>建议先读模型看到的工具说明，再沿着 <code>robot.goto()</code> 从代理跟到宿主和控制器。下列源码均固定到同一提交。</p>
+ <h2><small>07</small>源码与资料</h2>
+ <p>源码链接固定到 Fast-RUA 提交 <code>e1833be8</code>，方便对照模型、数据和训练脚本。</p>
  <ul class="refs">
   <li><b>研究依据</b><a href="https://arxiv.org/html/2612.06021v1">Fast-RUA 论文</a> · <a href="https://roboterax.github.io/Fast-RUA/">项目演示与实验</a></li>
+  <li><b>项目与模型</b><a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/README.md">仓库说明与权重表</a> · <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/docs/getting_started/quickstart.md">评测指南</a> · <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/docs/real_robot.md">真机配方</a></li>
+  <li><b>示范与微调</b><a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/sft/scripts/export_episodes_to_sft.py">轨迹导出</a> · <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/sft/cotrain.py">混合采样</a> · <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/sft/train.py">训练器</a></li>
   <li><b>推测解码</b><a href="https://huggingface.co/z-lab/Qwen3.8-27B-DFlash2">DFlash2 模型卡</a> · <a href="https://docs.vllm.ai/projects/speculators/en/latest/user_guide/algorithms/dflash2/">vLLM 算法说明</a> · <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/serving/serve_dflash.py#L113-L133">推理参数</a></li>
   <li><b>会话与工具</b><a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/harness/prompts/libero_concise/system.md">系统提示词</a> · <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/harness/src/rua_harness/runtime/episode.py#L229-L370">交互循环</a> · <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/harness/src/rua_harness/kernel/worker.py">Python 执行进程</a></li>
   <li><b>视觉测量</b><a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/harness/src/rua_harness/vision/rgbd.py#L120-L141">三维反投影</a> · <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/harness/src/rua_harness/vision/rgbd.py#L302-L352">measure 的实现</a></li>
