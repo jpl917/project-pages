@@ -1,0 +1,56 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steward · T4 与 ascend_render 多数据集实测</title>
+<meta name="description" content="单张 Ascend 910B3 上的 23 组场景实测。切换相机与帧号，对照 HDF5 专家示范、T4 和 ascend_render，查看 RGB-D 回读与完整仿真吞吐。">
+<link rel="icon" href="../../mark.svg">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+
+<header><div><div class="top"><a href="../../">← 返回项目报告</a><small>STEWARD　/　ASCEND 910B3　/　2026.12.30</small></div>
+<h1>T4 与 <span>ascend_render</span> 多数据集实测</h1>
+<p>14 个数据集或变体　·　23 组场景　·　374 对画面　·　322 张参考图</p>
+<div class="kpis">
+<div><b>22 / 23</b><span>逐路渲染更快的场景数</span></div>
+<div><b>2.29×</b><span>各场景加速比中位数</span></div>
+<div><b>31–33 FPS</b><span>RoboCasa 三路合批完整循环</span></div>
+</div><nav><a href="#gallery">逐帧看图</a><a href="#perf">多相机速度</a><a href="#roll">仿真完整循环</a><a href="#scores">图像误差</a><a href="#setup">测试方法</a><a href="#data">下载数据</a></nav></div></header>
+<main>
+<section id="gallery"><h2>同一状态下的图像对照</h2><p>选择场景、相机和帧号，点击图片放大。三列展示参考图和两种渲染结果，缺少对齐参考图时只显示两列。</p>
+<div class="row"><select id="task" aria-label="场景"></select><select id="cam" aria-label="相机"></select><button id="back">上一帧</button><select id="frame" aria-label="帧号"></select><button id="next">下一帧</button></div>
+<div id="images" class="panels"></div><p id="note"></p><p id="meta"></p>
+<details><summary>RoboTwin 的参考图与训练数据有什么关系？</summary><p>参考图直接取自 RoboTwin 2.0 专家示范 HDF5 的头部、左腕和右腕观测。对 4 条轨迹各抽 8 帧，用 OpenCV 的 imdecode 解码后按返回的通道顺序比较，96 张参考图全部逐像素一致。没有用 SAPIEN 3 重新渲染参考帧。具体训练管线仍可能转换通道、裁剪和缩放。</p><p>图库展示 180 组同帧对照，其中 LIBERO 精选 6 个状态，ALOHA 每项精选 3 个状态。统计覆盖全部 374 组画面。图像均取逐路模式。</p></details><dialog id="zoom"><div class="row"><button id="close">关闭</button><b id="caption"></b></div><img id="big" alt="像素放大"></dialog></section>
+<section><h2>哪些差异值得关注？</h2><p>在相同状态、相同相机和相同尺寸下，ascend_render 的整组 RGB-D 回读速度在 22 项中领先。唯一降速的是 SimplerEnv 静态重建场景，首轮从 99.52 降至 79.79 FPS。交换运行顺序后，T4 为 93.22 FPS，ascend_render 为 76.82 FPS，输出均与各自首轮一致。表格统一保留第一轮数据。</p><div class="cards">
+<article><h3>RoboTwin Random 差异最大</h3>三段回放的 72 张图中，ascend_render 的 SSIM 全部更高，平均从 0.5363 提至 0.8674。头部和双腕相机均有改善。</article>
+<article><h3>LIBERO 要分视角看</h3>主视 SSIM 从 0.9386 提至 0.9464，腕部从 0.9550 降至 0.9493。整组差距仅 0.0010。LIBERO 和 Plus 的 RGB 平均绝对误差均为 T4 更低。</article>
+<article><h3>ALOHA 两项接近</h3>两个任务的 8 张画面，SSIM 平均从 0.9806 提至 0.9830，整组速度约为 T4 的 3 倍。黑色背景占比较大，观察夹爪和桌面更容易看出差别。</article></div></section>
+<section id="perf"><h2>逐路渲染速度</h2><p>每秒完成的整组相机数，包含更新场景、RGB 和深度同步回读。每组用相同输入预热 3 次，LIBERO、LIBERO-Plus 和两项 ALOHA 各计时 102 组，其余各 48 组。单状态为重复出图。P95 为整组耗时的第 95 百分位，单位为毫秒。</p>
+<div class="scroll"><table><thead><tr><th>场景</th><th>宽 × 高 · 路数</th><th>状态数</th><th>T4 FPS</th><th>ascend_render FPS</th><th>倍速</th><th>T4 P95</th><th>ascend P95</th></tr></thead><tbody id="speed"></tbody></table></div>
+<p style="margin-top:16px">首个相机的计时也包含切换场景状态的公共开销。不同相机调用位置的耗时不宜解读为该视角单独的渲染成本。每帧多相机均为逐路调用。</p><details><summary>展开查看各相机平均耗时（ms）</summary><div class="scroll"><table><thead><tr><th>场景</th><th>调用顺序</th><th>T4</th><th>ascend_render</th></tr></thead><tbody id="views"></tbody></table></div></details></section>
+<section id="roll"><h2>RoboCasa 完整循环</h2><p>OpenCabinet · PandaOmron · seed 257 · 三路 256 × 256。每步包含脚本控制、MuJoCo 物理推进、接触检查、渲染和 RGB-D 同步回读。关闭流水线，未运行策略网络。每个组合独立跑一条完整轨迹。下图单位为步/秒，三路一起完成计为一步。</p><div class="cards"><article><h3>RoboCasa 抓取 · 126 步</h3><div class="bar"><span>T4 逐路</span><i style="width:28.73%"></i><b>10.05</b></div><div class="bar"><span>ascend 逐路</span><i style="width:57.91%"></i><b>20.27</b></div><div class="bar"><span>ascend 三路合批</span><i style="width:88.81%"></i><b>31.08</b></div></article><article><h3>RoboCasa 开双柜门 · 460 步</h3><div class="bar"><span>T4 逐路</span><i style="width:29.05%"></i><b>10.17</b></div><div class="bar"><span>ascend 逐路</span><i style="width:59.55%"></i><b>20.84</b></div><div class="bar"><span>ascend 三路合批</span><i style="width:93.13%"></i><b>32.60</b></div></article></div>
+<div class="scroll"><table><thead><tr><th>任务</th><th>实现</th><th>步数</th><th>总耗时 s</th><th>FPS</th><th>P95 ms</th><th>物理 ms</th><th>接触帧 FPS</th><th>任务检查</th></tr></thead><tbody id="runs"></tbody></table></div>
+<p style="margin-top:14px">逐路结果用于同口径对照。逐步核对过三种配置，586 步的物体抬升、手指与柜门接触、铰链角记录一致。批量模式使用 ascend_render 的 Cameras 三路合批和历史帧累积，单独列出。上方图库展示逐路模式。抓取要求最后 20 步双指接触且物体升高超过 10 cm。开门要求两扇门均有接触且最后 10 步铰链保持在目标区间。</p></section>
+<section id="scores"><h2>与数据集参考图的差距</h2><p>亮度 SSIM 越高，结构越接近。RGB MAE 是 0–255 色阶上的平均绝对误差，越低越好。每个画面等权，按场景汇总。重建误差也会影响指标。</p>
+<div class="scroll"><table><thead><tr><th>场景</th><th>参考图</th><th>T4 SSIM ↑</th><th>ascend SSIM ↑</th><th>T4 MAE ↓</th><th>ascend MAE ↓</th></tr></thead><tbody id="quality"></tbody></table></div>
+<details><summary>按相机查看对照结果</summary><div class="scroll"><table><thead><tr><th>场景</th><th>相机</th><th>对齐图数</th><th>T4 SSIM</th><th>ascend_render SSIM</th><th>T4 MAE</th><th>ascend_render MAE</th><th>ascend_render SSIM 更高帧数</th></tr></thead><tbody><tr><td>RoboTwin Random 159</td><td>头部</td><td>8</td><td>0.59418</td><td>0.85639</td><td>54.93084</td><td>8.73183</td><td>8</td></tr><tr><td>RoboTwin Random 159</td><td>左腕</td><td>8</td><td>0.67296</td><td>0.90696</td><td>55.47703</td><td>13.94244</td><td>8</td></tr><tr><td>RoboTwin Random 159</td><td>右腕</td><td>8</td><td>0.67706</td><td>0.95694</td><td>61.7789</td><td>8.6652</td><td>8</td></tr><tr><td>RoboTwin Random 0</td><td>头部</td><td>8</td><td>0.57001</td><td>0.78816</td><td>72.36001</td><td>11.55709</td><td>8</td></tr><tr><td>RoboTwin Random 0</td><td>左腕</td><td>8</td><td>0.58627</td><td>0.71526</td><td>72.73119</td><td>17.57101</td><td>8</td></tr><tr><td>RoboTwin Random 0</td><td>右腕</td><td>8</td><td>0.69693</td><td>0.85063</td><td>62.89946</td><td>18.17241</td><td>8</td></tr><tr><td>RoboTwin Random 184</td><td>头部</td><td>8</td><td>0.19398</td><td>0.86763</td><td>48.48259</td><td>9.2511</td><td>8</td></tr><tr><td>RoboTwin Random 184</td><td>左腕</td><td>8</td><td>0.45317</td><td>0.91714</td><td>47.55462</td><td>12.93169</td><td>8</td></tr><tr><td>RoboTwin Random 184</td><td>右腕</td><td>8</td><td>0.38178</td><td>0.94732</td><td>56.90515</td><td>9.71389</td><td>8</td></tr><tr><td>RoboTwin Clean 0</td><td>头部</td><td>8</td><td>0.73894</td><td>0.80144</td><td>26.44725</td><td>20.55201</td><td>8</td></tr><tr><td>RoboTwin Clean 0</td><td>左腕</td><td>8</td><td>0.84574</td><td>0.92171</td><td>43.05974</td><td>18.31094</td><td>7</td></tr><tr><td>RoboTwin Clean 0</td><td>右腕</td><td>8</td><td>0.8913</td><td>0.94101</td><td>32.61217</td><td>21.14636</td><td>6</td></tr><tr><td>LIBERO</td><td>主视</td><td>102</td><td>0.93862</td><td>0.94641</td><td>2.80745</td><td>3.22323</td><td>102</td></tr><tr><td>LIBERO</td><td>腕部</td><td>102</td><td>0.95501</td><td>0.94928</td><td>2.27996</td><td>3.02718</td><td>27</td></tr><tr><td>LIBERO-Plus</td><td>主视</td><td>6</td><td>0.88926</td><td>0.8941</td><td>4.39882</td><td>4.70372</td><td>6</td></tr><tr><td>LIBERO-Plus</td><td>腕部</td><td>6</td><td>0.92344</td><td>0.92789</td><td>3.80125</td><td>4.12468</td><td>5</td></tr><tr><td>ALOHA 移交方块</td><td>顶视</td><td>4</td><td>0.98037</td><td>0.98307</td><td>0.91223</td><td>0.90753</td><td>4</td></tr><tr><td>ALOHA 插入</td><td>顶视</td><td>4</td><td>0.98077</td><td>0.98283</td><td>0.91217</td><td>0.89518</td><td>4</td></tr><tr><td>CALVIN</td><td>cam</td><td>1</td><td>0.30138</td><td>0.7439</td><td>98.3578</td><td>18.675</td><td>1</td></tr><tr><td>ManiSkill3 示范</td><td>cam</td><td>1</td><td>0.35623</td><td>0.45986</td><td>70.8162</td><td>27.6219</td><td>1</td></tr></tbody></table></div></details></section><section><h2>缺少对齐原图的场景</h2><p>以下分数只比较 T4 与 ascend_render 的图像结构，数值高代表它们画得更像。不能据此判断哪一版更准确。单状态静态预览也无法衡量运动时的闪烁。</p><div class="scroll"><table><thead><tr><th>场景</th><th>画面数</th><th>T4 与 ascend_render 互比 SSIM</th></tr></thead><tbody><tr><td>RoboCasa 抓取</td><td>18</td><td>0.8235</td></tr><tr><td>RoboCasa 开双柜门</td><td>18</td><td>0.8782</td></tr><tr><td>ManiSkill3 场景</td><td>1</td><td>0.5536</td></tr><tr><td>MetaWorld v3</td><td>2</td><td>0.9575</td></tr><tr><td>LIBERO-PRO Swap</td><td>2</td><td>0.9717</td></tr><tr><td>LIBERO-PRO LAN</td><td>2</td><td>0.9708</td></tr><tr><td>RoboDojo</td><td>3</td><td>0.6527</td></tr><tr><td>ManiSkill2</td><td>1</td><td>0.6094</td></tr><tr><td>SimplerEnv</td><td>1</td><td>0.7138</td></tr><tr><td>MolmoSpaces</td><td>1</td><td>0.3421</td></tr><tr><td>VLABench ①</td><td>1</td><td>0.9454</td></tr><tr><td>VLABench ②</td><td>1</td><td>0.8886</td></tr><tr><td>VLABench ③</td><td>1</td><td>0.8669</td></tr></tbody></table></div></section><section id="setup"><h2>版本与测试条件</h2>
+<p>两种后端在同一张 Ascend 910B3 上依次运行。机器共享，未锁频或独占。MuJoCo 3.5.0，CANN 9.0.1。场景准备和控制由主机完成，渲染在 NPU 运行。</p>
+<ul>
+<li><a href="https://github.com/hengliao1972/steward/tree/972c2f957e29c51c863509dd0a3a3277b48af17c">master · 972c2f9</a> 的 T4 使用 TexNpuRenderer(t4=True)，已核对 SapienBatchPbrShade、Gouraud、GL8。复用同一内核源码的已编译算子，未启用可选 shared_edges。</li>
+<li><a href="https://github.com/jpl917/steward/tree/f507d322ecc70b18ea08f70f5ea9f1b7c09f6ab1/ascend_render">codex/ascend_render · f507d32</a> 使用 AscendRenderer，每个相机常驻一个实例，1× 采样，默认阴影，逐路无历史累积。T4 使用一个实例依次切换相机。两边均隐藏 site，未请求分割回读。各自采用现有着色和抗锯齿配置，不能视作同画质的算子微基准。</li>
+<li>对两边的输入逐状态校验关节、位姿、相机、网格、主要材质、纹理和灯光参数的 SHA-256。按相同的状态次序轮播，整组 FPS = 1000 / 各路耗时之和的均值（ms）。不计冷启动、状态准备和图片写盘。13 项只有一个状态，重复渲染的缓存收益不能外推到动态任务。</li>
+<li>图像取第一轮各状态的 RGB。以 skimage 的 7×7 窗口计算亮度 SSIM，范围参数为 255。指标不衡量深度、分割、时序闪烁或物理精度。单条轨迹也无法代表总体成功率。</li></ul>
+<h3>数据来源与复现边界</h3><ul>
+<li>RoboTwin 2.0 · blocks_ranking_rgb，aloha-agilex_randomized_500 的 0、159、184 段，aloha-agilex_clean_50 的第 0 段。使用 HDF5 的头部与双腕图像，取 0、80、168、235、300、390、420 和末帧。两边均用同一 MJCF 重建、相机外参和红色 X 材质。物体位置有估计，第 0 段随机场景仅还原 7/10 件杂物。这些结论限于 MuJoCo 重建路径，不包含 SAPIEN 原生渲染速度。</li>
+<li>RoboCasa365 · OpenCabinet，layout 38，style 30。抓取与开双柜门沿相同脚本各取 6 个状态，另跑完整任务。缺少逐帧对齐的原始示范图。</li>
+<li>LIBERO Spatial · 黑碗入盘 demo_0，按观测 i 与状态 i+1 配对，i 从 0 到 101，参考图上下翻转对齐。LIBERO-Plus 使用基础模型与 i+1 示范帧和状态，抽取 6 个状态，未完整重建扰动。帧选择器均显示 i。</li>
+<li>ALOHA · transfer_cube 和 insertion 各取 episode 0 的 0、60、125、200 帧，顶视相机，物体位置经估计，黑色背景占比较大。</li>
+<li>CALVIN 静态相机取 LeRobot 转换版单帧，指示灯未还原。ManiSkill3 使用近似场景，224 像素版有第三方示范，128 像素版无参考。MetaWorld MT1 · bin-picking-v3，seed 0，双视角，无参考。这四组各重复一个状态。</li>
+<li>LIBERO-PRO 取 Spatial LAN、Swap 的初始状态和基础模型。RoboDojo 取 stack_blocks 模型与 X5 双臂、布局 0，使用三路相机。两者均为静态状态。</li>
+<li>ManiSkill2 取 LiftCube-v0 的 Panda 和简化地面。SimplerEnv 取 Google Robot 初始关节，桌面和罐体使用简化几何。均经 MJCF 转换。</li>
+<li>VLABench 为 studyroom_0 原始场景的 3 个独立自由视角，方位角 154°、218°、315°，没有执行任务。MolmoSpaces 使用 iTHOR FloorPlan9 可用的可视资源子集。</li>
+</ul></section><section id="data"><h2>下载评测数据</h2>
+<p>CSV 保留原测数值，空白表示没有对齐的参考图。样本表中的两后端互比 SSIM 仅反映相似度。完整循环只测了 RoboCasa 的两条轨迹。</p>
+<div class="downloads"><a href="summary.csv" download>场景汇总</a><a href="cameras.csv" download>各相机画质</a><a href="samples.csv" download>逐帧指标</a><a href="timings.csv" download>分路计时</a><a href="loop.csv" download>完整循环</a></div>
+</section></main><footer><a href="../../">← 返回项目报告</a>　·　Steward</footer>
+<script src="scenes.js"></script>
+<script src="viewer.js"></script>
+</body></html>
