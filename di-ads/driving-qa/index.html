@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从驾驶动作到避障决策 · DI-ADS 标注报告</title>
+<meta name="description" content="如何筛选关键帧、生成因果链描述，用反事实轨迹检验驾驶问答。包含三组可交互的实测案例。">
+<link rel="icon" href="../../mark.svg">
+<link rel="stylesheet" href="report.css">
+<script defer src="cases.js"></script>
+</head>
+<body id="top">
+<header><div class="wrap bar"><a href="../../">← 返回项目报告</a><span>DI-ADS &nbsp; / &nbsp; 2026.12.30</span></div></header>
+<main class="wrap">
+<div class="hero"><div>
+<div class="kicker">DI-ADS &nbsp; / &nbsp; 自动驾驶数据工程</div>
+<h1>从驾驶动作<br>到避障决策</h1>
+<p>看到前车，自车开始减速。如果保持原速，是否一定会撞上？跟着同一段驾驶记录，看看关键帧、因果链描述和复杂问答分别能回答什么。</p>
+<a class="cta" href="#cases">对比三个真实片段 <span>↓</span></a>
+</div>
+<figure><img src="cover.svg" alt="俯视示意图，橙色虚线延续当前方向，绿色路径向右绕开前车"><figcaption>路径示意 · 橙色为匀速直行，绿色为绕行</figcaption></figure></div>
+<div class="metrics">
+<div><strong>1,161,683</strong>原始驾驶片段 · 28 个分区</div>
+<div><strong>2,193,756</strong>保留的动作关键帧</div>
+<div><strong>3,808</strong>复杂 QA 分析样本 · 4 份断点</div>
+</div>
+<nav><a href="#frames">01 关键帧</a><a href="#coc">02 CoC</a><a href="#qa">03 复杂 QA</a><a href="#cases">04 案例对照</a><a href="#results">05 效果与局限</a></nav>
+<section id="frames">
+<div class="kicker">01 &nbsp; / &nbsp; 事件定位</div>
+<h2>一段连续变道，只取动作开始的那一帧</h2>
+<p class="lead">每个 clip 占一行。系统按 2 Hz 检查 <code>meta_action</code> 的横向与纵向标签，把动作变化的位置写进 <code>keyframe_indices</code>。下标从 0 开始，保留时间顺序。</p>
+<div class="grid">
+<div><h3>候选帧要过三道检查</h3>
+<ol>
+<li><b>动作确实改变。</b>前一帧标签已知，当前进入变道、转弯、掉头、加速、减速或停车，且下一帧同一动作仍在持续。</li>
+<li><b>上下文连续。</b>检查前 2 秒和后 6 秒的时间戳，每 0.5 秒一帧。缺帧或超出片段边界时舍弃。</li>
+<li><b>事件有间隔。</b>横向候选先选，同优先级按时间先后。距已选帧不足 2 秒的候选被抑制，恰好 2 秒可以保留。</li>
+</ol></div>
+<div class="panel"><h3>全量筛选结果</h3>
+<div class="barlabel">有效候选 <b>2,379,200</b></div><div class="track"><i style="width:92.205%"></i></div>
+<div class="legend"><span>保留 92.2%</span><span>间隔过滤 185,444 帧</span></div>
+<div class="barlabel">保留帧的主触发动作 <b>2,193,756</b></div><div class="track alt"><i style="width:26.24%"></i></div>
+<div class="legend"><span>横向优先 575,580</span><span>仅纵向 1,618,176</span></div>
+<p>218,647 个 clip 未选出关键帧。它们保留空列表，后续 QA 流程可以另选观测窗口。</p></div></div>
+<div class="rule"><b>规则示例</b><span>第 10 帧开始减速，第 13 帧开始右变道。两者只隔 1.5 秒，保留第 13 帧。若第 17 帧又出现合格的停车事件，刚好隔了 2 秒，便可同时保留。</span></div>
+</section>
+<section id="coc">
+<div class="kicker">02 &nbsp; / &nbsp; 行为解释</div>
+<h2>CoC 回看动作前后，给出一句有证据的解释</h2>
+<p class="lead">把前视图、速度变化和动作提示交给 Qwen3.8-27B，要求它描述自车做了什么、有哪些可见原因。解析单句英文结果，按关键帧顺序写入 <code>coc_label</code> 列表，和下标一一对应。</p>
+<figure class="panel windows">
+<h3>同一个关键帧，两种视觉输入</h3>
+<div class="win"><span>CoC</span><div class="cells" id="full"></div><b>16 张</b></div>
+<div class="win"><span>QA</span><div class="cells" id="past"></div><b>5 张</b></div>
+<div class="win"><span></span><div class="ticks"><span>−2 s</span><span>0 s</span><span>+5.5 s</span></div><b></b></div>
+<figcaption>每格 0.5 秒，橙色是第 5 张图，即提问帧。CoC 用 k−4 至 k+11 的画面，速度读到 k+12。QA 的视觉模型只看 k−4 至 k，未来数据仅用于构造答案和离线校验。</figcaption>
+</figure>
+<div class="grid evidence"><div><h3>抽查发现了什么？</h3>
+<p>在一组 6 条前视窗口复核记录中，2 条动作吻合，3 条遗漏关键信息，1 条归因存疑。这组样本能揭示错误类型，无法估计总体准确率。</p></div>
+<div class="note"><b>归因存疑 · 为什么减速？</b>
+<blockquote lang="en">Adapt speed for the curvy road ahead.</blockquote>
+<p>车速从 62.25 降到 46.64 km/h，6 秒内航向变化不足 1°。画面还可见路口信号灯和车流。可以确认减速，现有证据不足以认定弯道是原因。</p></div></div>
+</section>
+<section id="qa">
+<div class="kicker">03 &nbsp; / &nbsp; 联合标注</div>
+<h2>先减少重复提问，再追问决策依据</h2>
+<p class="lead">旧问答集中在定位和最近目标。清洗时先看前视相机，优先关键帧、行人、骑行者及近距离车辆。用类别、左右方位和距离区间去重，同时排除重复问题和答案。</p>
+<div class="clean"><div>原问答总量<strong>1,363,331,720</strong></div><div class="arrow">→</div><div>清洗后保留<strong>5,390,337</strong></div><div>每段平均保留<strong>4.64 题</strong></div></div>
+<p class="small">每个 clip 至多 6 题、每帧至多 2 题。51,244 段没有合适的问题，保留空列表。清洗后的 <code>conversations</code> 与新生成的 <code>conversations_v2</code> 分列存放。</p>
+<h3 class="break">新列怎样生成 2～4 组问答？</h3>
+<div class="steps">
+<div><em>01</em><h3>看见什么</h3><p>每段优先选一个关键帧，用 5 张历史及当前前视图、历史车速和融合目标投影提示生成视觉问答。过滤无依据的运动、颜色和安全判断。</p></div>
+<div><em>02</em><h3>怎样运动</h3><p>同一目标跨帧关联，用距离变化或自车速度构造历史题。再用 Meta Action 和后续实测车速给出动作与短期速度答案。</p></div>
+<div><em>03</em><h3>换一种走法呢</h3><p>遇到轨迹连续且几何一致的目标，比较四种自车运动。保留减速但没有重叠的对照样本，避免把减速直接当成危险证据。</p></div>
+</div>
+<details><summary>展开看几何校验、27 组扰动与异常处理</summary>
+<p>将融合框通过里程计位姿统一到提问时刻的自车坐标系。检查自车首步位移与轨迹标签的误差小于 0.25 米。跟踪标识重复、类别切换或未来轨迹不完整的目标不参与推演。</p>
+<p>目标按记录回放。自车分别采用实测轨迹、匀速直行、匀速且保持过去 1 秒的平均转率、沿初始航向复现实测行程。最长推演 5 秒，按约 0.02 秒插值，用有向矩形分离轴检测重叠。插值不会提高原始传感器精度。</p>
+<p>目标在纵向和横向各平移 −0.5、0、+0.5 米，搭配三组自车长宽 4.6 × 1.8、4.8 × 1.9、5.0 × 2.0 米。自车中心沿车头前移 1.4 米。27 组结果用于检查结论对假设的敏感性。</p>
+<p>短片段或缺帧时，修订版保留 5 帧连续观测，按可用未来时长出题。允许整段共享标定。单行异常可换窗重试、延后补跑，文件齐全并回读校验后才发布。</p>
+</details>
+</section>
+<section id="cases">
+<div class="kicker">04 &nbsp; / &nbsp; 交互样例</div>
+<h2>同样在减速，冲突结论有何不同？</h2>
+<p class="lead">选择片段，拖动车速图下方的时间轴。每个案例都将 CoC、动作、速度、问答和推演对齐到同一个提问帧。问答以中文节译展示，画面坐标按宽高归一化到 0～1000。</p>
+<div class="switch" role="group" aria-label="选择驾驶片段"><button aria-pressed="true">右变道减速</button><button aria-pressed="false">左转遇行人</button><button aria-pressed="false">跟车减速</button></div>
+<div id="casebox">
+<div id="meta"></div><h3 id="scenario" aria-live="polite"></h3>
+<p id="trigger" class="small"></p>
+<div class="grid">
+<div class="plot"><div class="barlabel"><b>实测车速</b><output id="readout" for="moment"></output></div>
+<svg id="graph" viewBox="0 0 450 220" role="img" aria-label="从关键帧前两秒到后六秒的车速变化"></svg>
+<input type="range" min="0" max="16" value="4" id="moment" aria-label="选择相对时间">
+<div class="legend"><span>−2 秒</span><button id="anchor">回到关键帧</button><span>+6 秒</span></div></div>
+<div class="label"><b>CoC · 模型原文</b><blockquote id="english" lang="en"></blockquote><p id="chinese"></p></div>
+</div>
+<h3>对同一目标，未来 5 秒的几何结果</h3>
+<div class="matrix" id="matrix"></div>
+<p class="small">间距与首次重叠时间采用基准尺寸，右列为 27 组扰动中出现重叠的次数。目标按原轨迹回放，不随自车动作改变。次数不能换算成碰撞概率。</p>
+<p id="reading" class="note"></p>
+<h3>该帧的复杂 QA</h3><div id="questions"></div>
+</div>
+<noscript>交互案例需启用 JavaScript。右变道案例中，匀速直行在 3.70 秒时与目标发生几何重叠，实际轨迹最小间距为 1.29 米。跟车案例中四种方案均未重叠。</noscript>
+</section>
+<section id="results">
+<div class="kicker">05 &nbsp; / &nbsp; 实测与边界</div>
+<h2>标注产出了什么，哪些效果还要验证？</h2>
+<h3>复杂 QA · 3,808 个已标注片段</h3>
+<p>取四个分区各一份未完文件的有效断点。合计 14,233 组问答，平均每段 3.74 组，其中 2,446 组来自决策推演。3,079 段使用已有关键帧，729 段使用补选窗口。</p>
+<div class="bars">
+<div><span>每段 2 题</span><i style="--w:2.68%"></i><b>102</b></div>
+<div><span>每段 3 题</span><i style="--w:20.88%"></i><b>795</b></div>
+<div><span>每段 4 题</span><i style="--w:76.44%"></i><b>2,911</b></div>
+</div>
+<p>1,489 段选出了可用于问答的几何对照目标。其中 217 段在 27 组匀速直行假设下均发生重叠，实际轨迹均未重叠。另有 203 段带复核标记，这两组可以重合。样本来自断点，未随机抽样，不能据此推算全库风险占比。</p>
+<h3 class="break">CoC · 同一台 8 卡节点，固定 64 个窗口</h3>
+<div class="table"><table><thead><tr><th>副本 × 批量</th><th>生成耗时</th><th>关键帧 / 小时</th><th>与基线逐字相同</th></tr></thead><tbody>
+<tr><td>8 × 1</td><td>120.20 s</td><td>1,917</td><td>64 / 64</td></tr>
+<tr><td>8 × 2</td><td>121.95 s</td><td>1,889</td><td>58 / 64</td></tr>
+<tr><td>8 × 4</td><td>94.15 s</td><td>2,447</td><td>58 / 64</td></tr>
+<tr><td>16 × 1</td><td>49.83 s</td><td>4,624</td><td>64 / 64</td></tr>
+</tbody></table></div>
+<p>这组短测中，16 个单芯片副本将吞吐提升到基线的 <b>2.41 倍</b>。逐字匹配仅说明本组输出一致，不能证明解释正确，也不能直接外推联合 QA 的处理速度。</p>
+<h3 class="break">数据完整性 · 1,232 对文件</h3>
+<p>对 CoC 数据与清洗副本做全量比对，覆盖 6,074 个行组。除 <code>conversations</code> 外，26 列共 157,924 个列块逐字节一致，写入版本均为 PyArrow 25.0.1。新增 QA 的输出另做原 27 列值与顺序回读校验。</p>
+<div class="takeaway"><h3>下一步要测的是闭环驾驶</h3><p>固定训练预算和测试场景，分别训练轨迹基线、加入 CoC、再加入复杂 QA 的模型。按横穿、切入、静止占道和无需避让分组，比较碰撞率、首次制动时机、误刹率和路线完成率。目前没有这组对照结果，不能据此声称实车避障能力已提升。</p></div>
+</section>
+<footer><div>DI-ADS · 2026.12.30<br>依据项目筛选清单、标注断点、回读记录和固定窗口测速整理。仅展示脱敏统计与片段节选。</div><a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>
