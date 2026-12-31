@@ -6,8 +6,9 @@
 <title>Fast-RUA 如何学会用代码操控机器人？｜项目解析</title>
 <meta name="description" content="解读 Fast-RUA 如何用三维感知、专家示范、监督微调与在线 GRPO 训练机器人智能体，比较 LIBERO、RoboLab 和 Franka 真机结果，补充昇腾上 LIBERO 五例实测与复现入口。">
 <link rel="icon" href="../../mark.svg">
-<link rel="stylesheet" href="report.css?v=2">
+<link rel="stylesheet" href="report.css?v=3">
 <script defer src="report.js"></script>
+<script defer src="moka/replay.js"></script>
 </head>
 <body id="top">
 <header><div class="wrap bar"><a href="../../">← 返回项目报告</a><span>Fast-RUA　/　项目解析　·　<time datetime="2026-12-28">2026-12-28</time></span></div></header>
@@ -16,7 +17,7 @@
  <div><p class="tag">ROBOT-USE AGENT　 /　 具身智能</p>
  <h1>Fast-RUA 如何学会<br>用代码操控机器人？</h1>
  <p>让机械臂把橙色方块收进抽屉。它得认出目标，量出方块和把手的位置，还得在抓空时重新观察。Fast-RUA 让视觉语言模型用 Python 组织这些动作，再从仿真示范和自己的尝试中学习。</p>
- <p class="version">项目解析　·　<a href="https://github.com/roboterax/Fast-RUA/tree/e1833be87b76a24d3c88aa76b9a32e22a8a583f8">源码 e1833be8 ↗</a>　·　<a href="#libero">LIBERO 五例实测 ↓</a></p></div>
+ <p class="version">项目解析　·　<a href="https://github.com/roboterax/Fast-RUA/tree/e1833be87b76a24d3c88aa76b9a32e22a8a583f8">源码 e1833be8 ↗</a>　·　<a href="#libero">LIBERO 五例实测 ↓</a>　·　<a href="#moka">完整调用回放 ↓</a></p></div>
  <img src="arm.svg" width="500" height="410" alt="相机观测桌面，夹爪对准橙色方块，虚线标示下探方向">
 </div>
 <div class="layout">
@@ -27,8 +28,9 @@
  <a href="#boundary">04　实时推理</a>
  <a href="#evidence">05　仿真与真机结果</a>
  <a href="#libero">06　LIBERO 实测</a>
- <a href="#models">07　模型与复现路线</a>
- <a href="#sources">08　源码与资料</a>
+ <a href="#moka">07　双摩卡壶调用回放</a>
+ <a href="#models">08　模型与复现路线</a>
+ <a href="#sources">09　源码与资料</a>
 </nav>
 <article>
 <section id="project">
@@ -239,6 +241,7 @@ DRAFT_MODEL=…/Qwen3.8-27B-DFlash2</code></pre>
   </div>
   <figcaption><b id="trial-name" aria-live="polite">libero_goal_t5 · 把盘子推到炉子前方</b><br>每次执行完含运动的代码后，Harness 保存一组 512 × 512 的相机画面。可选取中间步骤与初始画面对照，点击图片查看原图。<a href="libero/results.csv" download>下载逐例数据（CSV）</a></figcaption>
  </figure>
+ <p class="note">想看两帧之间发生了什么？<a href="#moka">逐步回放双摩卡壶任务的 46 次调用 ↓</a></p>
  <h3>这 5 例能说明什么？</h3>
  <p><strong>仿真器判定成功，并不保证动作方式完全符合指令。</strong>例如，第一例要求把盘子“推”到炉子前方。第 3 轮代码却让夹爪闭合，检测到夹住物体后再上抬 10 厘米。对照第 87 步和第 106 步的画面，可以看到盘子被夹起，终局时仍然倾斜。若要求盘子沿桌面平推，还需单独检查运动轨迹。</p>
  <p>我们以 212 为抽样种子，按<a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/src/fast_rua/envs/rua_harness/configs/libero_all_val.json">验证配置</a>从四套基准的 40 个任务中随机抽取 5 个，每个任务从编号 40–49 中抽一个初始状态。样本覆盖目标、空间和长序列三组，未抽到物体组。<strong>5/5 仅代表本次抽样，不能据此推算完整 LIBERO 成功率。</strong></p>
@@ -251,8 +254,56 @@ DRAFT_MODEL=…/Qwen3.8-27B-DFlash2</code></pre>
   </ul>
  </details>
 </section>
+<section id="moka">
+ <h2><small>07</small>双摩卡壶上炉灶，12 轮代码怎样变成 339 步动作？</h2>
+ <p>第 5 轮开始时，夹爪悬在第一把壶上方。模型只写了一段 Python，机械臂就连续完成了<strong>下降 19 步、闭合 11 步、抬起 20 步</strong>。只有夹爪报告已夹住物体，代码才会执行抬升。等模型再次看到画面，控制步已从 36 变成 86。</p>
+ <p>这条记录来自上表的 <code>libero_10_t8</code>，种子为 48。Fast-RUA-27B-RL 一共生成 12 个代码块，触发 46 次机器人接口调用。其中 11 次 <code>goto</code> 和 3 次 <code>gripper</code> 推进了仿真，另外 32 次用于观察、测量、坐标转换或读取状态。感知工具还在内部请求了 17 次 SAM3。</p>
+ <figure class="moka-player">
+  <div class="demohead"><b>从初始观察到成功判定</b><span>双视角 · 1 分 45 秒</span></div>
+  <video id="moka-video" controls playsinline preload="metadata" width="1600" height="900" poster="moka/poster.jpg" src="moka/replay.mp4" aria-label="双摩卡壶任务外部相机和腕部相机回放，画面内附执行代码和中文说明"></video>
+  <div id="moka-controls" hidden>
+   <div class="moka-line">
+    <label for="moka-step">控制步 <output id="moka-position" for="moka-step"></output></label>
+    <span id="moka-state"></span>
+   </div>
+   <input type="range" id="moka-step" min="0" max="339" step="1" value="0">
+   <div class="moka-line">
+    <div><button type="button" id="moka-prev">上个调用</button> <button type="button" id="moka-next">下个调用</button></div>
+    <span id="moka-call"></span>
+   </div>
+   <div id="moka-rounds" role="group" aria-label="选择轮次，数字为起止控制步"></div>
+   <div class="moka-line"><h3 id="moka-title"></h3><span id="moka-usage"></span></div>
+   <p id="moka-note"></p>
+   <div id="moka-list" role="group" aria-label="本轮实际执行的函数"></div>
+   <pre id="moka-code" aria-label="本轮模型生成的 Python 代码"></pre>
+   <div class="note">绿色标记当前调用，橙色标记未执行的代码。点击轮次或函数可暂停并定位视频。</div>
+   <details>
+    <summary>本轮模型输入与历史对话</summary>
+    <p class="note">系统提示词见<a href="https://github.com/roboterax/Fast-RUA/tree/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/harness/prompts/libero">项目的 LIBERO 提示词目录</a>。下方按对话顺序列出任务卡、初始图片和本轮之前的代码与反馈。</p>
+    <div id="moka-context"></div>
+   </details>
+   <details open>
+    <summary>本轮工具返回与原始图片</summary>
+    <div id="moka-feedback"></div>
+   </details>
+   <details>
+    <summary id="moka-sam-title">本轮 SAM3 请求</summary>
+    <div id="moka-sam"></div>
+   </details>
+  </div>
+  <p class="note" id="moka-loading">可直接播放视频。交互控件需要浏览器启用 JavaScript。</p>
+  <figcaption>视频按调用顺序播放，观察时停留，动作放慢展示。拖动控制步滑杆可逐步查看运动。<a href="moka/replay.mp4" download>下载视频</a> · <a href="moka/trace.json" download>下载逐轮代码与控制步数据</a></figcaption>
+ </figure>
+ <h3>为什么代码里写了松爪，回放里却没执行？</h3>
+ <p><strong>第 7 轮是条件判断。</strong>第 144 步，机械臂仍距目标约 14 毫米。移动返回的 <code>r.ok</code> 为假，工作进程跳过了条件分支里的松爪和回升，继续执行 <code>robot.look</code>。模型收到反馈后，在第 8 轮显式发出松爪指令。</p>
+ <p><strong>第 12 轮是环境提前结束。</strong>第二把壶下降途中，LIBERO 在第 339 步判定成功。Harness 随即中断当前代码块，后面的观察、松爪和回升都没有执行。末帧中夹爪仍在壶上，不能据此认定它已经松手。</p>
+ <h3>代码在哪里运行？</h3>
+ <p>模型把 Python 源码放进工具调用。<a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/harness/src/rua_harness/runtime/episode.py#L317-L347">Episode</a> 取出代码，交给独立的 <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/harness/src/rua_harness/kernel/worker.py#L159-L185">Python 工作进程</a>。它用 <code>ast.parse</code> 解析语法，再用 <code>compile</code> 和 <code>exec</code> 执行，并保留跨轮变量。第 2 轮测得的 <code>p1</code> 到了第 8 轮仍可使用。</p>
+ <p>执行到 <code>robot.goto</code> 时，代理把参数发给宿主进程。宿主把目标转换为位姿，仿真端的控制器生成连续的七维动作，<a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/harness/src/rua_harness/benches/libero/sim.py#L211-L220">LIBERO 每推进一步就检查一次成功条件</a>。函数返回后，Python 才继续执行下一行。</p>
+ <aside><strong>哪些画面是模型实际看到的？</strong>模型收到 2 张初始图和 11 张 <code>look</code> 附件，可在各轮输入和返回中查看。视频里的连续双视角由相同种子和 14 次动作参数在 MuJoCo 中重新渲染。逐步核对 339 条记录，末端位置、旋转向量和夹爪宽度均与原日志保留的 5 位小数一致。仿真以 20 Hz 推进，运动对应 16.95 秒，实际实验耗时 495.9 秒，包含推理、感知和等待。</aside>
+</section>
 <section id="models">
- <h2><small>07</small>想复现 Fast-RUA，应该从哪里开始？</h2>
+ <h2><small>08</small>想复现 Fast-RUA，应该从哪里开始？</h2>
  <p>先确定评测问题，再选权重。项目发布了多种规模的 SFT 权重、仿真 RL 版本和真机专用版本。把训练配方不同的权重混用，会改变评测结论。</p>
  <dl class="duties">
   <dt>跑通仿真</dt><dd>用 <code>Fast-RUA-27B-RL</code> 配合 SAM3，从 <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/examples/eval/eval_libero.sh">LIBERO 单任务脚本</a>开始。先检查图像、测量结果和控制步记录，再用相同设置切到 <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/examples/eval/eval_robolab.sh">RoboLab</a>。默认加速模式还需匹配的 DFlash2 权重。</dd>
@@ -265,7 +316,7 @@ DRAFT_MODEL=…/Qwen3.8-27B-DFlash2</code></pre>
  <p class="note">本文依据公开论文、项目资料和固定版本源码整理。交互部分为教学示意，未独立复测模型速度、训练成本或任务成功率。</p>
 </section>
 <section id="sources">
- <h2><small>08</small>源码与资料</h2>
+ <h2><small>09</small>源码与资料</h2>
  <p>源码链接固定到 Fast-RUA 提交 <code>e1833be8</code>，方便对照模型、数据和训练脚本。</p>
  <ul class="refs">
   <li><b>研究依据</b><a href="https://arxiv.org/html/2612.06021v1">Fast-RUA 论文</a> · <a href="https://roboterax.github.io/Fast-RUA/">项目演示与实验</a></li>

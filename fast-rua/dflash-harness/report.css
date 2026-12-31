@@ -200,6 +200,44 @@ footer{border-top:1px solid var(--line)}
 .trial-pair>div{flex:1;min-width:0;text-align:center}
 .trial-pair img{border-radius:8px;margin-bottom:6px}
 .trial-pair a{display:block;cursor:zoom-in}
+.moka-player{padding:20px;font-size:15px}
+.moka-player video{width:100%;height:auto;display:block;border-radius:9px;background:#102431}
+.moka-player .demohead{margin-bottom:10px}
+.moka-player button{padding:5px 10px;font-size:14px}
+.moka-player button:disabled{opacity:.5;cursor:default}
+.moka-line{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+.moka-line span,.moka-line label{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.moka-line output{font-size:16px}
+#moka-controls{margin-top:12px}
+#moka-step{margin:4px 0 9px}
+#moka-rounds{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;border-top:1px solid var(--line);padding-top:16px;margin:15px 0 18px}
+#moka-rounds button{padding:5px 1px}
+#moka-rounds span{display:block;font:12px/1.45 Consolas,monospace}
+#moka-note{margin:6px 0 10px}
+#moka-list{display:flex;gap:5px;flex-wrap:wrap}
+#moka-list button{font:13px/1.5 Consolas,monospace}
+.moka-player pre{margin:10px 0;font-size:14px;line-height:1.65;padding:12px;tab-size:4}
+#moka-code{padding:10px 0}
+#moka-code span{display:block;padding:1px 12px}
+#moka-code .executing{background:#167561;color:white;box-shadow:inset 3px 0 #8ee6c7}
+#moka-code .skipped{color:#ffdda9;background:#543a24}
+.moka-player details{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.moka-player summary{cursor:pointer;color:var(--green);font-weight:650}
+.moka-player summary+p,.moka-player summary+div{margin-top:8px}
+.moka-player pre.reply{background:#f0f5f2;color:var(--ink);font-size:13px}
+.moka-pictures{display:flex;flex-wrap:wrap;gap:10px;align-items:start}
+.moka-pictures a{flex:1;min-width:min(190px,100%);font-size:13px;cursor:zoom-in}
+.moka-pictures img{object-fit:contain;max-height:330px;background:var(--paper);border-radius:6px}
+#moka-feedback,#moka-context,#moka-sam{max-height:500px;overflow:auto}
+#moka-loading{margin-top:12px}
+@media(max-width:600px){
+ .moka-player{padding:12px}
+ #moka-rounds{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #moka-rounds button,.moka-player pre{font-size:13px}
+ .moka-line h3{font-size:17px}
+ .moka-player .demohead{display:grid}
+ #moka-list button{padding:4px 7px}
+}
 #libero details{margin-top:18px;font-size:15px}
 #libero summary{cursor:pointer;color:var(--green);font-weight:650}
 @media(max-width:600px){

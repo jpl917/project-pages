@@ -1,0 +1,1111 @@
+{
+  "taskCard": "# Task card\n\nInstruction (from the benchmark; it is authoritative): 'put both moka pots on the stove'\nTask: libero_10_t8 (LIBERO-PRO, task 8 of libero_10)\nStep budget: 520 steps (26 s of simulated time) for the whole episode (used so far: 0). The episode ends by itself the moment the task is done.\nStart pose of the hand (robot.home() returns to it): grasp point (0.452, 0.014, 0.261), pitch 87 yaw 0 roll 0, gripper opening 0.97.\nThe arm frame has its origin at the arm's base plate, x forward (toward the workspace), y to the left, z up; the robot does not move.\nPictures 1-2 below: agentview (across the workspace, facing the robot and looking down at the table in front of it); wrist (on the hand, looking where the fingers point), at the start; they stay in the conversation.\n\nYou have up to 60 replies and 30 minutes for this episode; the simulation stands still while you think.",
+  "turns": [
+    {
+      "title": "识别两把壶和炉灶",
+      "note": "读取任务和初始姿态，在外部视图中查找摩卡壶，测量炉灶。该轮没有移动机械臂。",
+      "code": "print(robot.task)\nprint(robot.state())\nmoka = robot.find('agentview', 'moka pot')\nprint(moka)\nstove = robot.measure('stove')\nprint(stove)\nrobot.look('agentview', masks=moka, grid=True)",
+      "feedback": "Task: put both moka pots on the stove\nBudget: 520 steps; used 0, 520 left\nStart pose of the arm: grasp point (0.452, 0.014, 0.261) pitch 87 yaw 0 roll 0\nstep 0 of 520 (520 left)\narm: grasp point (0.452, 0.013, 0.261) pitch 87 yaw 0 roll 0  gripper open 0.97  (home)\nMask#1 agentview 'moka pot' score 0.25  centroid (428, 287)  box (380, 244)-(476, 337)  5047 px\nThing#1 'stove'  center (0.625, -0.201, 0.007)  top 0.019  size 0.180×0.177×0.024 round  grip_yaw any  on z -0.005  1 view (agentview)\n  note: other 'stove' seen: at (-0.80, -0.21, -0.00) score 0.59\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\n[picture attached: agentview (grid, outlines)]\n— step 0 of 520 · reply 1 of 60",
+      "modelSeconds": 17.93,
+      "promptTokens": 8655,
+      "outputTokens": 83,
+      "calls": [
+        {
+          "number": 1,
+          "line": 1,
+          "name": "task",
+          "start": 0,
+          "end": 0,
+          "frame": 0,
+          "seconds": 0.000306
+        },
+        {
+          "number": 2,
+          "line": 2,
+          "name": "state",
+          "start": 0,
+          "end": 0,
+          "frame": 34,
+          "seconds": 0.000334
+        },
+        {
+          "number": 3,
+          "line": 3,
+          "name": "find",
+          "start": 0,
+          "end": 0,
+          "frame": 68,
+          "seconds": 0.302699,
+          "sam3": [
+            {
+              "camera": "agentview",
+              "query": {
+                "text": "moka pot"
+              },
+              "masks": 8,
+              "seconds": 0.3
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "line": 5,
+          "name": "measure",
+          "start": 0,
+          "end": 0,
+          "frame": 102,
+          "seconds": 0.428323,
+          "sam3": [
+            {
+              "camera": "agentview",
+              "query": {
+                "text": "stove",
+                "min_score": 0.1,
+                "max_masks": 8
+              },
+              "masks": 8,
+              "seconds": 0.188
+            },
+            {
+              "camera": "wrist",
+              "query": {
+                "text": "stove",
+                "min_score": 0.1,
+                "max_masks": 8
+              },
+              "masks": 0,
+              "seconds": 0.34
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "line": 7,
+          "name": "look",
+          "start": 0,
+          "end": 0,
+          "frame": 136,
+          "seconds": 0.023762,
+          "picture": 3
+        }
+      ]
+    },
+    {
+      "title": "从像素定位壶钮",
+      "note": "分别测量两把壶，用深度图将三个像素转换成三维坐标，再放大查看。",
+      "code": "p1 = robot.measure(moka[0])\np2 = robot.measure(('agentview', (301,340)))\nprint(p1)\nprint(p2)\nknob1 = robot.to_world('agentview', (437,251))\nknob2 = robot.to_world('agentview', (298,303))\nprint(knob1)\nprint(knob2)\nprint(robot.to_world('agentview', (128,315)))\nrobot.look('agentview', crop=(235,240,486,397), zoom=3)",
+      "feedback": "Thing#2 'moka pot'  center (0.617, 0.251, 0.061)  top 0.124  size 0.103×0.048×0.126  grip_yaw 78°  on z -0.002  1 view (agentview)\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\nThing#3 'at (301, 340)'  center (0.730, 0.044, 0.061)  top 0.125  size 0.109×0.051×0.127  grip_yaw 82°  on z -0.002  1 view (agentview)\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\nSpot (0.611, 0.266, 0.135) from agentview (437, 251) on the depth picture  (~1.5 mm per pixel)\nSpot (0.726, 0.056, 0.140) from agentview (298, 303) on the depth picture  (~1.3 mm per pixel)\nSpot (0.625, -0.199, 0.019) from agentview (128, 315) on the depth picture  (~1.6 mm per pixel)\n[picture attached: agentview (crop)]\n— step 0 of 520 · reply 2 of 60",
+      "modelSeconds": 34.98,
+      "promptTokens": 9405,
+      "outputTokens": 165,
+      "calls": [
+        {
+          "number": 6,
+          "line": 1,
+          "name": "measure",
+          "start": 0,
+          "end": 0,
+          "frame": 180,
+          "seconds": 0.027625
+        },
+        {
+          "number": 7,
+          "line": 2,
+          "name": "measure",
+          "start": 0,
+          "end": 0,
+          "frame": 214,
+          "seconds": 7.415723,
+          "sam3": [
+            {
+              "camera": "agentview",
+              "query": {
+                "points": [
+                  [
+                    301.0,
+                    340.0
+                  ]
+                ]
+              },
+              "masks": 3,
+              "seconds": 7.37
+            }
+          ]
+        },
+        {
+          "number": 8,
+          "line": 5,
+          "name": "to_world",
+          "start": 0,
+          "end": 0,
+          "frame": 248,
+          "seconds": 0.002133
+        },
+        {
+          "number": 9,
+          "line": 6,
+          "name": "to_world",
+          "start": 0,
+          "end": 0,
+          "frame": 282,
+          "seconds": 0.001667
+        },
+        {
+          "number": 10,
+          "line": 9,
+          "name": "to_world",
+          "start": 0,
+          "end": 0,
+          "frame": 316,
+          "seconds": 0.001606
+        },
+        {
+          "number": 11,
+          "line": 10,
+          "name": "look",
+          "start": 0,
+          "end": 0,
+          "frame": 350,
+          "seconds": 0.016433,
+          "picture": 4
+        }
+      ]
+    },
+    {
+      "title": "移向第一把壶",
+      "note": "先处理代码中的 p2。手臂移到壶盖上方，随后用腕部画面复测。",
+      "code": "r = robot.goto((0.725, 0.054, 0.225), pitch=90, yaw=0, grip='open')\nprint(r)\nprint(robot.measure(p2))\nrobot.look('wrist', grid=True)",
+      "feedback": "Move: at (0.731, 0.055, 0.231) pitch 88 yaw 0 roll 0  ±8 mm 2°  36 steps  [484 steps left]\nThing#3 'at (301, 340)'  center (0.725, 0.048, 0.077)  top 0.140  size 0.111×0.064×0.126  grip_yaw 90°  on z 0.014  2 views (agentview, wrist)\n  note: moved 1.7 cm since it was measured\n[picture attached: wrist (grid)]\n— step 36 of 520 · reply 3 of 60",
+      "modelSeconds": 28.64,
+      "promptTokens": 10381,
+      "outputTokens": 84,
+      "calls": [
+        {
+          "number": 12,
+          "line": 1,
+          "name": "goto",
+          "start": 0,
+          "end": 36,
+          "frame": 394,
+          "seconds": 1.279787
+        },
+        {
+          "number": 13,
+          "line": 3,
+          "name": "measure",
+          "start": 36,
+          "end": 36,
+          "frame": 477,
+          "seconds": 15.915632,
+          "sam3": [
+            {
+              "camera": "wrist",
+              "query": {
+                "points": [
+                  [
+                    267.3514716238864,
+                    311.3618732193196
+                  ]
+                ]
+              },
+              "masks": 3,
+              "seconds": 7.606
+            },
+            {
+              "camera": "agentview",
+              "query": {
+                "points": [
+                  [
+                    287.5613504825733,
+                    346.1726491853244
+                  ]
+                ]
+              },
+              "masks": 3,
+              "seconds": 14.89
+            }
+          ]
+        },
+        {
+          "number": 14,
+          "line": 4,
+          "name": "look",
+          "start": 36,
+          "end": 36,
+          "frame": 511,
+          "seconds": 0.014841,
+          "picture": 5
+        }
+      ]
+    },
+    {
+      "title": "用腕部相机确认位置",
+      "note": "用腕部视角检查壶钮位置，并在图上标记计划抓取点。此时控制步保持在 36。",
+      "code": "k2 = robot.to_world('wrist', (244,351))\nprint(k2)\nprint(robot.to_world('agentview',(298,303)))\nprint(robot.measure('black knob on moka pot'))\nrobot.look('wrist', marks=[('world',(0.726,0.056,0.135),'knob')])",
+      "feedback": "Spot (0.724, 0.061, 0.141) from wrist (244, 351) on the depth picture  (~0.6 mm per pixel)\nSpot (0.726, 0.056, 0.140) from agentview (298, 303) on the depth picture  (~1.3 mm per pixel)\nThing#4 'black knob on moka pot'  center (0.724, 0.061, 0.135)  top 0.141  size 0.010×0.010×0.013 round  grip_yaw any  on z 0.128  1 view (agentview)\n  note: other 'black knob on moka pot' seen: at (0.61, 0.27, 0.14) score 0.84; at (0.48, -0.21, 0.02) score 0.40\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\n[picture attached: wrist (marks)]\n— step 36 of 520 · reply 4 of 60",
+      "modelSeconds": 34.15,
+      "promptTokens": 10953,
+      "outputTokens": 112,
+      "calls": [
+        {
+          "number": 15,
+          "line": 1,
+          "name": "to_world",
+          "start": 36,
+          "end": 36,
+          "frame": 555,
+          "seconds": 0.003829
+        },
+        {
+          "number": 16,
+          "line": 3,
+          "name": "to_world",
+          "start": 36,
+          "end": 36,
+          "frame": 589,
+          "seconds": 0.003234
+        },
+        {
+          "number": 17,
+          "line": 4,
+          "name": "measure",
+          "start": 36,
+          "end": 36,
+          "frame": 623,
+          "seconds": 4.232273,
+          "sam3": [
+            {
+              "camera": "agentview",
+              "query": {
+                "text": "black knob on moka pot",
+                "min_score": 0.1,
+                "max_masks": 8
+              },
+              "masks": 8,
+              "seconds": 4.119
+            },
+            {
+              "camera": "wrist",
+              "query": {
+                "text": "black knob on moka pot",
+                "min_score": 0.1,
+                "max_masks": 8
+              },
+              "masks": 0,
+              "seconds": 4.192
+            }
+          ]
+        },
+        {
+          "number": 18,
+          "line": 5,
+          "name": "look",
+          "start": 36,
+          "end": 36,
+          "frame": 657,
+          "seconds": 0.015226,
+          "picture": 6
+        }
+      ]
+    },
+    {
+      "title": "夹住并提起第一把壶",
+      "note": "同一段代码内先下降 19 步，再闭合 11 步，最后抬起 20 步。抓住物体后指间距约 13 毫米。",
+      "code": "r = robot.goto((0.724,0.061,0.130),pitch=90,yaw=0)\nprint(r)\nif r.ok:\n    g = robot.gripper('close')\n    print(g)\n    if g.holding:\n        print(robot.goto((0.724,0.061,0.235)))\nrobot.look('all', tile=True)\nprint(robot.state())",
+      "feedback": "Move: at (0.722, 0.061, 0.131) pitch 90 yaw 0 roll 0  ±2 mm 0°  19 steps  [465 steps left]\nGrip: closed on something ~1.3 cm wide (holding)  11 steps  [454 steps left]\nMove: at (0.724, 0.061, 0.232) pitch 90 yaw 0 roll 0  ±3 mm 0°  20 steps  [434 steps left]\nstep 86 of 520 (434 left)\narm: grasp point (0.724, 0.061, 0.232) pitch 90 yaw 0 roll 0  gripper closed, holding (1.3 cm)  (28 cm / 3° from home)\n— step 86 of 520 · reply 5 of 60",
+      "modelSeconds": 50.23,
+      "promptTokens": 11668,
+      "outputTokens": 126,
+      "calls": [
+        {
+          "number": 19,
+          "line": 1,
+          "name": "goto",
+          "start": 36,
+          "end": 55,
+          "frame": 701,
+          "seconds": 0.636542
+        },
+        {
+          "number": 20,
+          "line": 4,
+          "name": "gripper",
+          "start": 55,
+          "end": 66,
+          "frame": 750,
+          "seconds": 0.361773
+        },
+        {
+          "number": 21,
+          "line": 7,
+          "name": "goto",
+          "start": 66,
+          "end": 86,
+          "frame": 783,
+          "seconds": 0.647644
+        },
+        {
+          "number": 22,
+          "line": 8,
+          "name": "look",
+          "start": 86,
+          "end": 86,
+          "frame": 834,
+          "seconds": 0.96088,
+          "picture": 7
+        },
+        {
+          "number": 23,
+          "line": 9,
+          "name": "state",
+          "start": 86,
+          "end": 86,
+          "frame": 878,
+          "seconds": 0.000354
+        }
+      ]
+    },
+    {
+      "title": "移到第一个炉位",
+      "note": "测量炉位，把第一把壶横移到炉灶上方，再次观察。",
+      "code": "burner = robot.measure(('agentview',(127,314)))\nprint(burner)\nr=robot.goto((0.575,-0.225,0.240))\nprint(r)\nrobot.look('wrist',grid=True)\nprint(robot.measure(stove))",
+      "feedback": "Thing#5 'at (127, 314)'  ⚠ its depth points lie level with the surface around it (z 0.018): it is flat, or the depth picture sees through it (clear plastic, glass) - then its walls and top are not measured: judge them from the colour pictures  center (0.620, -0.204, 0.019)  top 0.019  size 0.024×0.022×0.001 round  grip_yaw any  on z 0.018  1 view (agentview)\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\nMove: at (0.575, -0.223, 0.239) pitch 90 yaw 0 roll 0  ±3 mm 0°  37 steps  [397 steps left]\nThing#1 'stove'  center (0.627, -0.201, 0.008)  top 0.019  size 0.182×0.178×0.021 round  grip_yaw any  on z -0.003  1 view (agentview)\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\n— step 123 of 520 · reply 6 of 60",
+      "modelSeconds": 58.15,
+      "promptTokens": 12587,
+      "outputTokens": 93,
+      "calls": [
+        {
+          "number": 24,
+          "line": 1,
+          "name": "measure",
+          "start": 86,
+          "end": 86,
+          "frame": 912,
+          "seconds": 7.817324,
+          "sam3": [
+            {
+              "camera": "agentview",
+              "query": {
+                "points": [
+                  [
+                    127.0,
+                    314.0
+                  ]
+                ]
+              },
+              "masks": 3,
+              "seconds": 7.789
+            }
+          ]
+        },
+        {
+          "number": 25,
+          "line": 3,
+          "name": "goto",
+          "start": 86,
+          "end": 123,
+          "frame": 946,
+          "seconds": 1.27628
+        },
+        {
+          "number": 26,
+          "line": 5,
+          "name": "look",
+          "start": 123,
+          "end": 123,
+          "frame": 1031,
+          "seconds": 0.966907,
+          "picture": 8
+        },
+        {
+          "number": 27,
+          "line": 6,
+          "name": "measure",
+          "start": 123,
+          "end": 123,
+          "frame": 1075,
+          "seconds": 0.437062,
+          "sam3": [
+            {
+              "camera": "agentview",
+              "query": {
+                "text": "stove",
+                "min_score": 0.1,
+                "max_masks": 8
+              },
+              "masks": 8,
+              "seconds": 0.323
+            },
+            {
+              "camera": "wrist",
+              "query": {
+                "text": "stove",
+                "min_score": 0.1,
+                "max_masks": 8
+              },
+              "masks": 0,
+              "seconds": 0.39
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "下降时未能到位",
+      "note": "下降后仍距目标约 14 毫米。r.ok 条件没有通过，因此本轮没有松爪，也没有回升。",
+      "code": "r=robot.goto((0.578,-0.230,0.148))\nprint(r)\nif r.ok:\n    print(robot.gripper('open'))\n    print(robot.goto((0.578,-0.230,0.250)))\nrobot.look('all', tile=True)",
+      "feedback": "Move: short of target - at (0.583, -0.231, 0.161) pitch 90 yaw 0 roll 0, 14 mm / 0° from (0.578, -0.230, 0.148) pitch 90 yaw 0 roll 0  21 steps  [376 steps left]\n  note: the hand stopped 14 mm and 0 deg from the target and was not getting closer (it touches something, or the arm is near the edge of what it can do there): look; with nothing in the way, ask for another pitch, or come from nearer the arm\n[picture attached: agentview, wrist, side by side]\n— step 144 of 520 · reply 7 of 60",
+      "modelSeconds": 32.59,
+      "promptTokens": 13337,
+      "outputTokens": 99,
+      "calls": [
+        {
+          "number": 28,
+          "line": 1,
+          "name": "goto",
+          "start": 123,
+          "end": 144,
+          "frame": 1109,
+          "seconds": 0.760667
+        },
+        {
+          "number": 29,
+          "line": 6,
+          "name": "look",
+          "start": 144,
+          "end": 144,
+          "frame": 1162,
+          "seconds": 0.984717,
+          "picture": 9
+        }
+      ]
+    },
+    {
+      "title": "松开第一把壶，转向第二把",
+      "note": "这一轮横跨 82 个控制步。先松开夹爪，再抬手，检查第二把壶的位置并移动过去。",
+      "code": "print(robot.gripper('open'))\nprint(robot.goto((0.583,-0.231,0.260)))\nrobot.look('agentview')\np1=robot.measure(p1)\nprint(p1)\nprint(robot.goto((0.611,0.266,0.230),grip='open'))\nrobot.look('wrist',grid=True)\nprint(robot.measure(p1))",
+      "feedback": "Grip: open 1.00 (gap ~7.5 cm)  13 steps  [363 steps left]\nMove: at (0.583, -0.231, 0.258) pitch 90 yaw 0 roll 0  ±2 mm 0°  18 steps  [345 steps left]\nThing#2 'moka pot'  center (0.617, 0.252, 0.061)  top 0.124  size 0.103×0.048×0.126  grip_yaw 78°  on z -0.002  1 view (agentview)\n  note: other 'moka pot' seen: at (0.60, -0.22, 0.12) score 0.45\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\nMove: at (0.613, 0.266, 0.232) pitch 89 yaw 0 roll 0  ±3 mm 1°  51 steps  [294 steps left]\nThing#2 'moka pot'  center (0.617, 0.251, 0.061)  top 0.124  size 0.103×0.048×0.126  grip_yaw 78°  on z -0.002  1 view (agentview)\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\n— step 226 of 520 · reply 8 of 60",
+      "modelSeconds": 46.36,
+      "promptTokens": 14183,
+      "outputTokens": 121,
+      "calls": [
+        {
+          "number": 30,
+          "line": 1,
+          "name": "gripper",
+          "start": 144,
+          "end": 157,
+          "frame": 1206,
+          "seconds": 0.443442
+        },
+        {
+          "number": 31,
+          "line": 2,
+          "name": "goto",
+          "start": 157,
+          "end": 175,
+          "frame": 1243,
+          "seconds": 0.61562
+        },
+        {
+          "number": 32,
+          "line": 3,
+          "name": "look",
+          "start": 175,
+          "end": 175,
+          "frame": 1290,
+          "seconds": 0.960398,
+          "picture": 10
+        },
+        {
+          "number": 33,
+          "line": 4,
+          "name": "measure",
+          "start": 175,
+          "end": 175,
+          "frame": 1334,
+          "seconds": 1.760239,
+          "sam3": [
+            {
+              "camera": "wrist",
+              "query": {
+                "text": "moka pot",
+                "min_score": 0.1,
+                "max_masks": 8
+              },
+              "masks": 0,
+              "seconds": 1.601
+            },
+            {
+              "camera": "agentview",
+              "query": {
+                "text": "moka pot",
+                "min_score": 0.1,
+                "max_masks": 8
+              },
+              "masks": 3,
+              "seconds": 1.713
+            }
+          ]
+        },
+        {
+          "number": 34,
+          "line": 6,
+          "name": "goto",
+          "start": 175,
+          "end": 226,
+          "frame": 1368,
+          "seconds": 1.707492
+        },
+        {
+          "number": 35,
+          "line": 7,
+          "name": "look",
+          "start": 226,
+          "end": 226,
+          "frame": 1481,
+          "seconds": 0.942791,
+          "picture": 11
+        },
+        {
+          "number": 36,
+          "line": 8,
+          "name": "measure",
+          "start": 226,
+          "end": 226,
+          "frame": 1525,
+          "seconds": 0.45104,
+          "sam3": [
+            {
+              "camera": "wrist",
+              "query": {
+                "text": "moka pot",
+                "min_score": 0.1,
+                "max_masks": 8
+              },
+              "masks": 0,
+              "seconds": 0.301
+            },
+            {
+              "camera": "agentview",
+              "query": {
+                "text": "moka pot",
+                "min_score": 0.1,
+                "max_masks": 8
+              },
+              "masks": 4,
+              "seconds": 0.417
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "核对第二个壶钮",
+      "note": "交叉核对腕部像素和三维坐标。没有移动，也没有产生新的图片附件。",
+      "code": "k1 = robot.to_world('wrist',(244,349))\nprint(k1)\nknob1 = robot.measure(('wrist',(244,349)))\nprint(knob1)\nprint(robot.to_pixel((0.611,0.266,0.141),'wrist'))",
+      "feedback": "Spot (0.609, 0.271, 0.141) from wrist (244, 349) on the depth picture  (~0.6 mm per pixel)\nThing#6 'at (244, 349)'  center (0.609, 0.271, 0.137)  top 0.141  size 0.013×0.012×0.008 round  grip_yaw any  on z 0.134  2 views (agentview, wrist)\n(253.4, 345.7)\n— step 226 of 520 · reply 9 of 60",
+      "modelSeconds": 33.33,
+      "promptTokens": 15296,
+      "outputTokens": 100,
+      "calls": [
+        {
+          "number": 37,
+          "line": 1,
+          "name": "to_world",
+          "start": 226,
+          "end": 226,
+          "frame": 1559,
+          "seconds": 0.004534
+        },
+        {
+          "number": 38,
+          "line": 3,
+          "name": "measure",
+          "start": 226,
+          "end": 226,
+          "frame": 1593,
+          "seconds": 14.796233,
+          "sam3": [
+            {
+              "camera": "wrist",
+              "query": {
+                "points": [
+                  [
+                    244.0,
+                    349.0
+                  ]
+                ]
+              },
+              "masks": 3,
+              "seconds": 7.5
+            },
+            {
+              "camera": "agentview",
+              "query": {
+                "points": [
+                  [
+                    441.2820752683343,
+                    247.0778558467893
+                  ]
+                ]
+              },
+              "masks": 3,
+              "seconds": 7.248
+            }
+          ]
+        },
+        {
+          "number": 39,
+          "line": 5,
+          "name": "to_pixel",
+          "start": 226,
+          "end": 226,
+          "frame": 1627,
+          "seconds": 0.000277
+        }
+      ]
+    },
+    {
+      "title": "夹住并提起第二把壶",
+      "note": "第二次执行下降、闭合和抬升，查看外部与腕部拼图。",
+      "code": "r=robot.goto((0.609,0.271,0.130),pitch=90,yaw=0)\nprint(r)\nif r.ok:\n    g=robot.gripper('close')\n    print(g)\n    if g.holding:\n        print(robot.goto((0.609,0.271,0.250)))\nrobot.look('all',tile=True)",
+      "feedback": "Move: at (0.608, 0.271, 0.132) pitch 90 yaw 0 roll 0  ±2 mm 0°  18 steps  [276 steps left]\nGrip: closed on something ~1.3 cm wide (holding)  11 steps  [265 steps left]\nMove: at (0.609, 0.271, 0.247) pitch 90 yaw 0 roll 0  ±3 mm 0°  21 steps  [244 steps left]\n[picture attached: agentview, wrist, side by side]\n— step 276 of 520 · reply 10 of 60",
+      "modelSeconds": 25.0,
+      "promptTokens": 15586,
+      "outputTokens": 121,
+      "calls": [
+        {
+          "number": 40,
+          "line": 1,
+          "name": "goto",
+          "start": 226,
+          "end": 244,
+          "frame": 1661,
+          "seconds": 0.599412
+        },
+        {
+          "number": 41,
+          "line": 4,
+          "name": "gripper",
+          "start": 244,
+          "end": 255,
+          "frame": 1708,
+          "seconds": 0.364409
+        },
+        {
+          "number": 42,
+          "line": 7,
+          "name": "goto",
+          "start": 255,
+          "end": 276,
+          "frame": 1741,
+          "seconds": 0.677756
+        },
+        {
+          "number": 43,
+          "line": 8,
+          "name": "look",
+          "start": 276,
+          "end": 276,
+          "frame": 1794,
+          "seconds": 0.957527,
+          "picture": 12
+        }
+      ]
+    },
+    {
+      "title": "移到第二个炉位",
+      "note": "保持抓取并移到另一个炉位上方，横移用了 46 个控制步。",
+      "code": "r=robot.goto((0.661,-0.164,0.250))\nprint(r)\nrobot.look('all',tile=True)",
+      "feedback": "Move: at (0.662, -0.163, 0.251) pitch 89 yaw 0 roll 0  ±2 mm 0°  46 steps  [198 steps left]\n[picture attached: agentview, wrist, side by side]\n— step 322 of 520 · reply 11 of 60",
+      "modelSeconds": 16.25,
+      "promptTokens": 16441,
+      "outputTokens": 61,
+      "calls": [
+        {
+          "number": 44,
+          "line": 1,
+          "name": "goto",
+          "start": 276,
+          "end": 322,
+          "frame": 1838,
+          "seconds": 1.716111
+        },
+        {
+          "number": 45,
+          "line": 3,
+          "name": "look",
+          "start": 322,
+          "end": 322,
+          "frame": 1941,
+          "seconds": 1.262117,
+          "picture": 13
+        }
+      ]
+    },
+    {
+      "title": "下降途中触发成功",
+      "note": "第二把壶下降到第 339 步时，环境判定成功，当前 Python 执行随即结束。后面的观察、松爪和回升都没有执行。",
+      "code": "r=robot.goto((0.661,-0.164,0.160))\nprint(r)\nrobot.look('agentview')\nif r.ok:\n    print(robot.gripper('open'))\n    print(robot.goto((0.661,-0.164,0.265)))\n    robot.look('all',tile=True)",
+      "feedback": "EpisodeOver: the environment reports SUCCESS: the task is complete\n— step 339 of 520 · reply 12 of 60\nThe episode is over: the environment reports SUCCESS: the task is complete.",
+      "modelSeconds": 26.87,
+      "promptTokens": 17152,
+      "outputTokens": 107,
+      "calls": [
+        {
+          "number": 46,
+          "line": 1,
+          "name": "goto",
+          "start": 322,
+          "end": 339,
+          "frame": 1985,
+          "seconds": 0.648487
+        }
+      ]
+    }
+  ],
+  "units": "steps[n] = [videoFrame, x_mm, y_mm, z_mm, fingerGap_mm] at control step n, video at 20 fps",
+  "steps": [
+    [0, 451.81, 13.53, 260.51, 77.39],
+    [405, 453.79, 13.83, 260.0, 77.66],
+    [407, 457.34, 14.42, 258.51, 77.81],
+    [409, 462.92, 15.33, 256.83, 77.91],
+    [411, 470.47, 16.54, 254.68, 78.0],
+    [413, 479.74, 18.02, 252.43, 78.08],
+    [415, 489.94, 19.6, 250.34, 78.17],
+    [417, 500.8, 21.23, 248.63, 78.25],
+    [419, 512.07, 22.89, 247.11, 78.32],
+    [421, 523.65, 24.57, 245.75, 78.39],
+    [423, 535.39, 26.27, 244.45, 78.46],
+    [425, 547.26, 27.98, 243.19, 78.53],
+    [427, 559.18, 29.7, 241.92, 78.59],
+    [429, 571.14, 31.42, 240.65, 78.65],
+    [431, 583.1, 33.15, 239.34, 78.71],
+    [433, 595.05, 34.88, 238.0, 78.76],
+    [435, 606.98, 36.61, 236.62, 78.82],
+    [437, 618.89, 38.35, 235.19, 78.87],
+    [439, 630.77, 40.08, 233.73, 78.92],
+    [441, 642.62, 41.82, 232.22, 78.96],
+    [443, 654.43, 43.55, 230.67, 79.01],
+    [445, 666.2, 45.29, 229.08, 79.05],
+    [447, 677.92, 47.02, 227.44, 79.09],
+    [449, 688.88, 48.64, 226.0, 79.13],
+    [451, 698.53, 50.07, 225.24, 79.17],
+    [453, 706.64, 51.26, 225.2, 79.2],
+    [455, 713.09, 52.19, 225.8, 79.24],
+    [457, 717.76, 52.83, 226.97, 79.27],
+    [459, 721.15, 53.26, 228.47, 79.3],
+    [461, 723.82, 53.57, 229.76, 79.33],
+    [463, 725.91, 53.83, 230.67, 79.36],
+    [465, 727.52, 54.05, 231.3, 79.39],
+    [467, 728.71, 54.21, 231.68, 79.41],
+    [469, 729.56, 54.35, 231.85, 79.44],
+    [471, 730.1, 54.44, 231.85, 79.46],
+    [473, 730.4, 54.51, 231.7, 79.49],
+    [475, 730.49, 54.55, 231.41, 79.51],
+    [712, 730.28, 54.66, 229.46, 79.53],
+    [714, 730.24, 54.87, 225.95, 79.55],
+    [716, 730.16, 55.2, 220.92, 79.57],
+    [718, 730.12, 55.63, 214.32, 79.59],
+    [720, 729.98, 56.17, 206.04, 79.6],
+    [722, 729.76, 56.81, 196.3, 79.62],
+    [724, 729.35, 57.49, 185.85, 79.64],
+    [726, 728.78, 58.19, 175.2, 79.65],
+    [728, 728.03, 58.83, 165.09, 79.67],
+    [730, 727.17, 59.38, 156.23, 79.68],
+    [732, 726.25, 59.83, 148.77, 79.7],
+    [734, 725.36, 60.16, 142.82, 79.71],
+    [736, 724.53, 60.39, 138.47, 79.72],
+    [738, 723.82, 60.5, 135.78, 79.73],
+    [740, 723.26, 60.54, 134.29, 79.74],
+    [742, 722.86, 60.56, 133.25, 79.76],
+    [744, 722.6, 60.58, 132.41, 79.77],
+    [746, 722.45, 60.6, 131.77, 79.78],
+    [748, 722.39, 60.61, 131.29, 79.79],
+    [761, 722.4, 60.64, 130.9, 77.79],
+    [763, 722.49, 60.62, 130.61, 73.6],
+    [765, 722.79, 60.24, 130.83, 69.16],
+    [767, 723.18, 59.71, 131.34, 63.96],
+    [769, 723.64, 59.07, 132.01, 58.17],
+    [771, 724.15, 58.37, 132.83, 51.93],
+    [773, 724.7, 57.64, 133.77, 45.55],
+    [775, 724.91, 57.37, 133.74, 38.87],
+    [777, 725.04, 57.73, 133.2, 27.21],
+    [779, 725.07, 58.27, 132.8, 17.08],
+    [781, 725.12, 58.76, 132.47, 13.11],
+    [794, 725.16, 58.91, 134.6, 13.14],
+    [796, 725.18, 59.03, 139.14, 13.1],
+    [798, 725.1, 59.15, 145.44, 13.07],
+    [800, 724.95, 59.33, 153.78, 13.03],
+    [802, 724.69, 59.53, 163.78, 13.0],
+    [804, 724.35, 59.75, 174.4, 12.96],
+    [806, 723.96, 59.96, 185.09, 12.93],
+    [808, 723.54, 60.17, 195.84, 12.89],
+    [810, 723.14, 60.36, 205.68, 12.87],
+    [812, 722.83, 60.51, 213.84, 12.87],
+    [814, 722.64, 60.63, 220.16, 12.87],
+    [816, 722.57, 60.72, 224.63, 12.87],
+    [818, 722.62, 60.77, 227.2, 12.87],
+    [820, 722.77, 60.8, 228.46, 12.87],
+    [822, 722.92, 60.83, 229.35, 12.87],
+    [824, 723.06, 60.85, 230.15, 12.87],
+    [826, 723.18, 60.87, 230.81, 12.87],
+    [828, 723.29, 60.89, 231.38, 12.87],
+    [830, 723.38, 60.9, 231.86, 12.87],
+    [832, 723.46, 60.91, 232.3, 12.87],
+    [957, 722.65, 59.04, 232.65, 12.87],
+    [959, 721.31, 55.39, 233.56, 12.87],
+    [961, 719.11, 49.69, 234.62, 12.87],
+    [963, 716.1, 41.99, 235.95, 12.87],
+    [965, 712.29, 32.71, 237.25, 12.92],
+    [967, 707.98, 22.69, 238.35, 12.92],
+    [969, 703.15, 12.3, 239.04, 12.92],
+    [971, 697.91, 1.73, 239.45, 12.92],
+    [973, 692.26, -8.94, 239.55, 12.92],
+    [975, 686.29, -19.68, 239.44, 12.92],
+    [977, 680.07, -30.46, 239.14, 12.92],
+    [979, 673.66, -41.25, 238.72, 12.92],
+    [981, 667.15, -52.06, 238.23, 12.92],
+    [983, 660.59, -62.87, 237.72, 12.92],
+    [985, 654.05, -73.69, 237.23, 12.92],
+    [987, 647.56, -84.51, 236.8, 12.92],
+    [989, 641.16, -95.34, 236.45, 12.92],
+    [991, 634.86, -106.18, 236.19, 12.89],
+    [993, 628.68, -117.04, 236.03, 12.89],
+    [995, 622.6, -127.92, 235.97, 12.89],
+    [997, 616.63, -138.81, 236.0, 12.89],
+    [999, 610.75, -149.73, 236.11, 12.89],
+    [1001, 604.94, -160.66, 236.29, 12.89],
+    [1003, 599.2, -171.61, 236.53, 12.89],
+    [1005, 593.51, -182.57, 236.81, 12.89],
+    [1007, 588.16, -192.93, 237.09, 12.89],
+    [1009, 583.59, -201.87, 237.27, 12.89],
+    [1011, 580.0, -208.99, 237.38, 12.89],
+    [1013, 577.46, -214.15, 237.46, 12.89],
+    [1015, 576.03, -217.3, 237.53, 12.89],
+    [1017, 575.37, -218.97, 237.59, 12.89],
+    [1019, 575.06, -219.97, 237.72, 12.89],
+    [1021, 574.89, -220.69, 237.89, 12.9],
+    [1023, 574.8, -221.29, 238.07, 12.89],
+    [1025, 574.76, -221.79, 238.25, 12.89],
+    [1027, 574.72, -222.26, 238.42, 12.89],
+    [1029, 574.7, -222.69, 238.59, 12.89],
+    [1120, 574.9, -222.9, 236.53, 12.89],
+    [1122, 575.29, -223.15, 232.18, 12.89],
+    [1124, 575.66, -223.58, 225.96, 12.89],
+    [1126, 576.08, -224.16, 217.65, 12.89],
+    [1128, 576.46, -224.87, 207.59, 12.89],
+    [1130, 576.78, -225.66, 196.8, 12.89],
+    [1132, 576.98, -226.51, 185.86, 12.89],
+    [1134, 577.11, -227.3, 175.74, 12.89],
+    [1136, 577.14, -228.03, 167.29, 12.89],
+    [1138, 577.24, -228.71, 160.95, 12.92],
+    [1140, 578.63, -229.54, 159.99, 13.79],
+    [1142, 579.45, -230.09, 160.11, 13.74],
+    [1144, 580.22, -230.34, 160.53, 13.68],
+    [1146, 580.84, -230.5, 160.73, 13.62],
+    [1148, 581.35, -230.58, 160.85, 13.57],
+    [1150, 581.79, -230.69, 160.9, 13.53],
+    [1152, 582.17, -230.78, 160.93, 13.49],
+    [1154, 582.51, -230.88, 160.94, 13.46],
+    [1156, 582.81, -230.98, 160.95, 13.42],
+    [1158, 583.07, -231.07, 160.95, 13.39],
+    [1160, 583.31, -231.17, 160.94, 13.36],
+    [1217, 583.62, -231.07, 161.6, 13.38],
+    [1219, 583.75, -231.2, 162.03, 13.65],
+    [1221, 583.83, -231.27, 162.18, 16.08],
+    [1223, 583.81, -231.36, 162.17, 20.75],
+    [1225, 583.78, -231.38, 161.99, 27.52],
+    [1227, 583.73, -231.4, 161.83, 34.86],
+    [1229, 583.68, -231.41, 161.68, 42.49],
+    [1231, 583.63, -231.42, 161.54, 50.28],
+    [1233, 583.58, -231.42, 161.4, 58.16],
+    [1235, 583.52, -231.41, 161.28, 66.1],
+    [1237, 583.48, -231.41, 161.17, 71.3],
+    [1239, 583.44, -231.39, 161.09, 74.08],
+    [1241, 583.44, -231.37, 161.07, 75.27],
+    [1254, 583.38, -231.42, 163.45, 76.37],
+    [1256, 583.14, -231.58, 168.31, 77.09],
+    [1258, 582.89, -231.64, 175.21, 77.49],
+    [1260, 582.55, -231.67, 184.35, 77.71],
+    [1262, 582.19, -231.61, 195.05, 77.84],
+    [1264, 581.84, -231.46, 206.24, 77.94],
+    [1266, 581.55, -231.24, 217.59, 78.02],
+    [1268, 581.32, -231.01, 228.33, 78.11],
+    [1270, 581.23, -230.77, 237.41, 78.19],
+    [1272, 581.31, -230.58, 244.49, 78.27],
+    [1274, 581.5, -230.47, 249.53, 78.34],
+    [1276, 581.8, -230.44, 252.47, 78.41],
+    [1278, 582.14, -230.49, 253.94, 78.48],
+    [1280, 582.41, -230.58, 254.96, 78.55],
+    [1282, 582.61, -230.67, 255.83, 78.61],
+    [1284, 582.77, -230.74, 256.53, 78.67],
+    [1286, 582.89, -230.79, 257.11, 78.73],
+    [1288, 582.98, -230.82, 257.58, 78.78],
+    [1379, 583.24, -228.7, 257.67, 78.83],
+    [1381, 583.83, -224.57, 257.78, 78.88],
+    [1383, 584.6, -218.13, 257.83, 78.93],
+    [1385, 585.56, -209.45, 257.81, 78.98],
+    [1387, 586.54, -198.99, 257.65, 79.02],
+    [1389, 587.44, -187.72, 257.31, 79.06],
+    [1391, 588.15, -176.02, 256.74, 79.1],
+    [1393, 588.69, -164.1, 256.01, 79.14],
+    [1395, 589.1, -152.03, 255.14, 79.18],
+    [1397, 589.43, -139.86, 254.19, 79.21],
+    [1399, 589.7, -127.62, 253.18, 79.25],
+    [1401, 589.96, -115.34, 252.16, 79.28],
+    [1403, 590.23, -103.03, 251.13, 79.31],
+    [1405, 590.53, -90.69, 250.13, 79.34],
+    [1407, 590.87, -78.35, 249.15, 79.37],
+    [1409, 591.26, -66.0, 248.21, 79.39],
+    [1411, 591.69, -53.65, 247.31, 79.42],
+    [1413, 592.18, -41.29, 246.44, 79.45],
+    [1415, 592.7, -28.93, 245.62, 79.47],
+    [1417, 593.26, -16.57, 244.83, 79.49],
+    [1419, 593.83, -4.21, 244.04, 79.51],
+    [1421, 594.41, 8.16, 243.27, 79.53],
+    [1423, 595.01, 20.52, 242.5, 79.55],
+    [1425, 595.62, 32.89, 241.74, 79.57],
+    [1427, 596.25, 45.25, 240.99, 79.59],
+    [1429, 596.9, 57.62, 240.25, 79.61],
+    [1431, 597.55, 69.99, 239.49, 79.63],
+    [1433, 598.2, 82.35, 238.74, 79.64],
+    [1435, 598.85, 94.71, 237.98, 79.66],
+    [1437, 599.5, 107.07, 237.23, 79.67],
+    [1439, 600.15, 119.43, 236.48, 79.68],
+    [1441, 600.81, 131.79, 235.73, 79.68],
+    [1443, 601.48, 144.15, 234.99, 79.68],
+    [1445, 602.15, 156.5, 234.25, 79.69],
+    [1447, 602.82, 168.85, 233.52, 79.69],
+    [1449, 603.5, 181.21, 232.78, 79.7],
+    [1451, 604.18, 193.56, 232.05, 79.7],
+    [1453, 604.86, 205.91, 231.31, 79.7],
+    [1455, 605.54, 218.25, 230.57, 79.7],
+    [1457, 606.21, 229.95, 229.91, 79.71],
+    [1459, 606.92, 240.13, 229.53, 79.71],
+    [1461, 607.71, 248.4, 229.49, 79.72],
+    [1463, 608.57, 254.55, 229.76, 79.73],
+    [1465, 609.49, 258.5, 230.32, 79.75],
+    [1467, 610.4, 260.8, 231.03, 79.76],
+    [1469, 611.23, 262.28, 231.63, 79.77],
+    [1471, 611.87, 263.32, 232.04, 79.78],
+    [1473, 612.31, 264.11, 232.27, 79.79],
+    [1475, 612.57, 264.72, 232.36, 79.8],
+    [1477, 612.68, 265.17, 232.35, 79.8],
+    [1479, 612.68, 265.53, 232.26, 79.81],
+    [1672, 612.65, 265.63, 230.1, 79.82],
+    [1674, 612.74, 265.86, 225.86, 79.83],
+    [1676, 612.76, 266.19, 219.75, 79.84],
+    [1678, 612.73, 266.65, 211.64, 79.84],
+    [1680, 612.57, 267.2, 201.77, 79.85],
+    [1682, 612.27, 267.79, 191.15, 79.86],
+    [1684, 611.81, 268.37, 180.27, 79.86],
+    [1686, 611.26, 268.93, 169.23, 79.87],
+    [1688, 610.64, 269.41, 159.0, 79.87],
+    [1690, 610.0, 269.82, 150.43, 79.88],
+    [1692, 609.4, 270.14, 143.71, 79.88],
+    [1694, 608.91, 270.37, 138.93, 79.89],
+    [1696, 608.54, 270.51, 136.17, 79.89],
+    [1698, 608.3, 270.58, 134.83, 79.9],
+    [1700, 608.18, 270.62, 133.97, 79.9],
+    [1702, 608.15, 270.65, 133.26, 79.91],
+    [1704, 608.15, 270.7, 132.69, 79.91],
+    [1706, 608.17, 270.75, 132.23, 79.91],
+    [1719, 608.22, 270.81, 131.82, 77.88],
+    [1721, 608.29, 270.86, 131.45, 73.43],
+    [1723, 608.37, 270.92, 131.13, 67.43],
+    [1725, 608.45, 270.97, 130.83, 60.55],
+    [1727, 608.53, 271.01, 130.56, 53.18],
+    [1729, 608.66, 271.23, 130.55, 46.19],
+    [1731, 608.9, 271.84, 131.09, 40.03],
+    [1733, 609.11, 272.58, 131.78, 33.59],
+    [1735, 609.27, 273.34, 132.36, 29.02],
+    [1737, 609.36, 273.15, 132.0, 19.03],
+    [1739, 609.48, 272.93, 131.65, 13.02],
+    [1752, 609.49, 272.9, 133.88, 13.14],
+    [1754, 609.37, 273.0, 138.54, 13.1],
+    [1756, 609.23, 273.01, 145.08, 13.06],
+    [1758, 609.01, 272.96, 153.76, 13.02],
+    [1760, 608.72, 272.81, 164.06, 12.98],
+    [1762, 608.41, 272.56, 174.92, 12.94],
+    [1764, 608.12, 272.22, 185.88, 12.91],
+    [1766, 607.83, 271.87, 196.98, 12.9],
+    [1768, 607.55, 271.5, 208.17, 12.89],
+    [1770, 607.32, 271.15, 218.56, 12.89],
+    [1772, 607.22, 270.83, 227.26, 12.89],
+    [1774, 607.25, 270.58, 234.05, 12.89],
+    [1776, 607.39, 270.42, 238.89, 12.89],
+    [1778, 607.63, 270.37, 241.73, 12.89],
+    [1780, 607.91, 270.41, 243.19, 12.89],
+    [1782, 608.15, 270.49, 244.22, 12.89],
+    [1784, 608.34, 270.56, 245.11, 12.89],
+    [1786, 608.49, 270.61, 245.84, 12.89],
+    [1788, 608.61, 270.66, 246.44, 12.89],
+    [1790, 608.71, 270.69, 246.94, 12.89],
+    [1792, 608.78, 270.71, 247.39, 12.89],
+    [1849, 609.13, 268.7, 247.57, 12.89],
+    [1851, 609.92, 264.81, 247.92, 12.89],
+    [1853, 611.03, 258.73, 248.36, 12.89],
+    [1855, 612.48, 250.52, 248.88, 12.89],
+    [1857, 614.09, 240.48, 249.37, 12.89],
+    [1859, 615.7, 229.58, 249.75, 12.89],
+    [1861, 617.18, 218.2, 249.92, 12.89],
+    [1863, 618.51, 206.58, 249.93, 12.89],
+    [1865, 619.7, 194.79, 249.81, 12.89],
+    [1867, 620.8, 182.89, 249.6, 12.89],
+    [1869, 621.84, 170.92, 249.32, 12.89],
+    [1871, 622.84, 158.89, 249.02, 12.89],
+    [1873, 623.84, 146.83, 248.71, 12.89],
+    [1875, 624.85, 134.76, 248.41, 12.89],
+    [1877, 625.9, 122.67, 248.13, 12.89],
+    [1879, 626.99, 110.59, 247.89, 12.89],
+    [1881, 628.13, 98.51, 247.69, 12.89],
+    [1883, 629.31, 86.43, 247.53, 12.89],
+    [1885, 630.55, 74.36, 247.41, 12.89],
+    [1887, 631.83, 62.29, 247.33, 12.89],
+    [1889, 633.13, 50.22, 247.29, 12.89],
+    [1891, 634.45, 38.15, 247.25, 12.89],
+    [1893, 635.79, 26.09, 247.22, 12.89],
+    [1895, 637.14, 14.02, 247.18, 12.89],
+    [1897, 638.49, 1.96, 247.15, 12.89],
+    [1899, 639.85, -10.1, 247.13, 12.89],
+    [1901, 641.22, -22.15, 247.12, 12.89],
+    [1903, 642.61, -34.21, 247.12, 12.89],
+    [1905, 644.0, -46.26, 247.12, 12.89],
+    [1907, 645.4, -58.32, 247.13, 12.89],
+    [1909, 646.82, -70.37, 247.15, 12.89],
+    [1911, 648.23, -82.42, 247.17, 12.89],
+    [1913, 649.66, -94.46, 247.2, 12.89],
+    [1915, 651.08, -106.51, 247.23, 12.89],
+    [1917, 652.51, -118.54, 247.26, 12.89],
+    [1919, 653.88, -129.82, 247.32, 12.89],
+    [1921, 655.17, -139.56, 247.52, 12.89],
+    [1923, 656.4, -147.38, 247.89, 12.9],
+    [1925, 657.56, -153.12, 248.4, 12.89],
+    [1927, 658.6, -156.7, 249.03, 12.89],
+    [1929, 659.55, -158.68, 249.7, 12.89],
+    [1931, 660.37, -159.91, 250.28, 12.89],
+    [1933, 661.02, -160.78, 250.69, 12.9],
+    [1935, 661.49, -161.47, 250.97, 12.89],
+    [1937, 661.8, -162.03, 251.13, 12.89],
+    [1939, 661.99, -162.48, 251.19, 12.89],
+    [1996, 662.1, -162.58, 249.08, 12.89],
+    [1998, 662.38, -162.72, 244.84, 12.89],
+    [2000, 662.62, -162.86, 238.72, 12.89],
+    [2002, 662.86, -163.04, 230.58, 12.89],
+    [2004, 663.0, -163.22, 220.66, 12.89],
+    [2006, 663.01, -163.41, 209.99, 12.89],
+    [2008, 662.84, -163.58, 199.1, 12.89],
+    [2010, 662.54, -163.7, 188.94, 12.89],
+    [2012, 662.11, -163.79, 180.36, 12.89],
+    [2014, 661.64, -163.83, 173.61, 12.89],
+    [2016, 661.17, -163.83, 168.77, 12.89],
+    [2018, 660.75, -163.8, 165.93, 12.89],
+    [2020, 660.41, -163.75, 164.5, 12.89],
+    [2022, 660.17, -163.72, 163.55, 12.89],
+    [2024, 660.03, -163.7, 162.77, 12.89],
+    [2026, 659.96, -163.71, 162.16, 12.89],
+    [2028, 659.96, -163.72, 161.69, 12.89]
+  ]
+}
