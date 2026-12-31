@@ -65,3 +65,33 @@ function updateSection() {
 }
 window.addEventListener('scroll', updateSection, {passive: true});
 updateSection();
+
+const trials = document.querySelectorAll('.trials tbody button');
+const camera = get('camera');
+const frame = get('frame');
+function renderTrial() {
+  const active = document.querySelector('.trials [aria-pressed="true"]');
+  const label = frame.selectedOptions[0].text;
+  get('trial-name').textContent = active.dataset.task + ' · ' + active.textContent;
+  get('frame-label').textContent = label;
+  document.querySelectorAll('.trial-pair img').forEach((img, i) => {
+    const step = i ? frame.value : '0';
+    const src = 'libero/' + active.dataset.task + '-' + step + '-' + camera.value + '.jpg';
+    img.alt = [active.textContent, camera.selectedOptions[0].text, i ? label : '初始画面'].join(' · ');
+    img.src = src;
+    img.parentElement.href = src;
+  });
+}
+function chooseTrial(button) {
+  trials.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  const steps = button.dataset.steps.split(',');
+  frame.replaceChildren(...steps.map((step, i) => {
+    const last = i === steps.length - 1;
+    return new Option('第 ' + step + ' 步' + (last ? ' · 终局' : ''), step, last, last);
+  }));
+  renderTrial();
+}
+trials.forEach(button => button.addEventListener('click', () => chooseTrial(button)));
+camera.addEventListener('change', renderTrial);
+frame.addEventListener('change', renderTrial);
+chooseTrial(trials[0]);

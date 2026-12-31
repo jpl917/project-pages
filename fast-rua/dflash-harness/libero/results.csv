@@ -1,0 +1,6 @@
+task,instruction,seed,turns,control_steps,step_limit,success,elapsed_seconds
+libero_goal_t5,Push the plate to the front of the stove,44,4,106,300,True,198.4
+libero_10_t8,put both moka pots on the stove,48,12,339,520,True,495.9
+libero_spatial_t2,Pick the akita black bowl from table center and place it on the plate,42,7,135,220,True,360.8
+libero_10_t7,put both the alphabet soup and the cream cheese box in the basket,42,10,340,520,True,497.1
+libero_spatial_t3,Pick the akita black bowl on the cookies box and place it on the plate,40,6,128,220,True,339.5

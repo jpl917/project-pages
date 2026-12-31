@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fast-RUA 如何学会用代码操控机器人？｜项目解析</title>
-<meta name="description" content="解读 Fast-RUA 如何用三维感知、专家示范、监督微调与在线 GRPO 训练机器人智能体，比较 LIBERO、RoboLab 和 Franka 真机结果，梳理模型与复现入口。">
+<meta name="description" content="解读 Fast-RUA 如何用三维感知、专家示范、监督微调与在线 GRPO 训练机器人智能体，比较 LIBERO、RoboLab 和 Franka 真机结果，补充昇腾上 LIBERO 五例实测与复现入口。">
 <link rel="icon" href="../../mark.svg">
 <link rel="stylesheet" href="report.css?v=2">
 <script defer src="report.js"></script>
@@ -16,7 +16,7 @@
  <div><p class="tag">ROBOT-USE AGENT　 /　 具身智能</p>
  <h1>Fast-RUA 如何学会<br>用代码操控机器人？</h1>
  <p>让机械臂把橙色方块收进抽屉。它得认出目标，量出方块和把手的位置，还得在抓空时重新观察。Fast-RUA 让视觉语言模型用 Python 组织这些动作，再从仿真示范和自己的尝试中学习。</p>
- <p class="version">项目解析　·　<a href="https://github.com/roboterax/Fast-RUA/tree/e1833be87b76a24d3c88aa76b9a32e22a8a583f8">源码 e1833be8 ↗</a>　·　论文与公开实现</p></div>
+ <p class="version">项目解析　·　<a href="https://github.com/roboterax/Fast-RUA/tree/e1833be87b76a24d3c88aa76b9a32e22a8a583f8">源码 e1833be8 ↗</a>　·　<a href="#libero">LIBERO 五例实测 ↓</a></p></div>
  <img src="arm.svg" width="500" height="410" alt="相机观测桌面，夹爪对准橙色方块，虚线标示下探方向">
 </div>
 <div class="layout">
@@ -26,8 +26,9 @@
  <a href="#harness">03　机器人如何行动</a>
  <a href="#boundary">04　实时推理</a>
  <a href="#evidence">05　仿真与真机结果</a>
- <a href="#models">06　模型与复现路线</a>
- <a href="#sources">07　源码与资料</a>
+ <a href="#libero">06　LIBERO 实测</a>
+ <a href="#models">07　模型与复现路线</a>
+ <a href="#sources">08　源码与资料</a>
 </nav>
 <article>
 <section id="project">
@@ -211,8 +212,47 @@ DRAFT_MODEL=…/Qwen3.8-27B-DFlash2</code></pre>
  </figure>
  <aside><b>如何理解真机零样本？</b>团队没有用真实机器人示范微调，但为真机版准备了对齐 FR3 的仿真任务，覆盖开关抽屉、插笔和汉诺塔等技能。零样本指从模拟器直接部署到物理设备，不能据此推断模型从未见过相近技能。每个任务只有 10 次试验，结果也无法代表任意机械臂或任意物体。</aside>
 </section>
+<section id="libero">
+ <h2><small>06</small>LIBERO 实测，5 个任务全部完成</h2>
+ <p>2026 年 12 月 31 日，我们用 <code>Fast-RUA-27B-RL</code> 在 LIBERO 中做了 5 次闭环评测。模型根据相机画面写出 Python 代码，Harness 执行动作并返回新的观测。<strong>仿真器在 5 个任务中都判定目标达成。</strong></p>
+ <p>耗费控制步最多的两例都需要搬运两件物品。摆放两个摩卡壶用了 12 轮、339 步，汤罐头和奶油奶酪盒入篮用了 10 轮、340 步。两例的控制步数只差 1 步，模型却多用了 2 轮回复来完成前一例。</p>
+ <figure class="dataset trials">
+  <table>
+   <caption>选择任务，对照下方的相机画面</caption>
+   <thead><tr><th scope="col">任务</th><th scope="col">种子</th><th scope="col">轮数</th><th scope="col">控制步 / 上限</th><th scope="col">结果</th></tr></thead>
+   <tbody>
+    <tr><th scope="row"><button type="button" aria-pressed="true" data-task="libero_goal_t5" data-steps="38,87,106">把盘子推到炉子前方</button></th><td>44</td><td>4</td><td>106 / 300</td><td>成功</td></tr>
+    <tr><th scope="row"><button type="button" aria-pressed="false" data-task="libero_10_t8" data-steps="36,86,123,144,226,276,322,339">把两个摩卡壶放到炉子上</button></th><td>48</td><td>12</td><td>339 / 520</td><td>成功</td></tr>
+    <tr><th scope="row"><button type="button" aria-pressed="false" data-task="libero_spatial_t2" data-steps="24,77,111,135">把桌子中央的黑碗放到盘子上</button></th><td>42</td><td>7</td><td>135 / 220</td><td>成功</td></tr>
+    <tr><th scope="row"><button type="button" aria-pressed="false" data-task="libero_10_t7" data-steps="20,82,121,152,222,294,325,340">把汤罐头和奶油奶酪盒放进篮子</button></th><td>42</td><td>10</td><td>340 / 520</td><td>成功</td></tr>
+    <tr><th scope="row"><button type="button" aria-pressed="false" data-task="libero_spatial_t3" data-steps="35,89,114,128">把饼干盒上的黑碗放到盘子上</button></th><td>40</td><td>6</td><td>128 / 220</td><td>成功</td></tr>
+   </tbody>
+   <tfoot><tr><th scope="row">平均 / 合计</th><td>—</td><td>7.8</td><td>209.6</td><td>5/5</td></tr></tfoot>
+  </table>
+  <div class="trial-controls">
+   <label>相机 <select id="camera"><option value="agentview">外部视角</option><option value="wrist">腕部视角</option></select></label>
+   <label>对照帧 <select id="frame" aria-label="选择动作后的控制步"><option value="106">第 106 步 · 终局</option></select></label>
+  </div>
+  <div class="trial-pair">
+   <div><a href="libero/libero_goal_t5-0-agentview.jpg"><img src="libero/libero_goal_t5-0-agentview.jpg" loading="lazy" alt="推盘子前的外部视角" width="512" height="512"></a>初始画面</div>
+   <div><a href="libero/libero_goal_t5-106-agentview.jpg"><img src="libero/libero_goal_t5-106-agentview.jpg" loading="lazy" alt="推盘子后的外部视角" width="512" height="512"></a><span id="frame-label">第 106 步 · 终局</span></div>
+  </div>
+  <figcaption><b id="trial-name" aria-live="polite">libero_goal_t5 · 把盘子推到炉子前方</b><br>每次执行完含运动的代码后，Harness 保存一组 512 × 512 的相机画面。可选取中间步骤与初始画面对照，点击图片查看原图。<a href="libero/results.csv" download>下载逐例数据（CSV）</a></figcaption>
+ </figure>
+ <h3>这 5 例能说明什么？</h3>
+ <p><strong>仿真器判定成功，并不保证动作方式完全符合指令。</strong>例如，第一例要求把盘子“推”到炉子前方。第 3 轮代码却让夹爪闭合，检测到夹住物体后再上抬 10 厘米。对照第 87 步和第 106 步的画面，可以看到盘子被夹起，终局时仍然倾斜。若要求盘子沿桌面平推，还需单独检查运动轨迹。</p>
+ <p>我们以 212 为抽样种子，按<a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/src/fast_rua/envs/rua_harness/configs/libero_all_val.json">验证配置</a>从四套基准的 40 个任务中随机抽取 5 个，每个任务从编号 40–49 中抽一个初始状态。样本覆盖目标、空间和长序列三组，未抽到物体组。<strong>5/5 仅代表本次抽样，不能据此推算完整 LIBERO 成功率。</strong></p>
+ <details>
+  <summary>评测环境与限制</summary>
+  <ul>
+   <li>两张昇腾 910B3 通过 vLLM Ascend 运行 BF16 模型，张量并行度为 2，关闭思考模式和 DFlash2。MuJoCo 3.3.0 使用 CPU 渲染。每例最多 60 轮、1,800 秒。CSV 中的耗时包含并发排队时间。</li>
+   <li>SAM3 在第三张 910B3 上运行。部分交互式分割请求因 Triton 编译失败跳过了可选的掩码后处理，仍返回掩码，边界可能受影响。</li>
+   <li>推盘子任务曾用 CPU 版 SAM3 试跑，在机械臂开始运动前停止。正式评测沿用同一初始状态，5 例均用昇腾版 SAM3。成功依据是 LIBERO 终局判定，未用模型自述评分。</li>
+  </ul>
+ </details>
+</section>
 <section id="models">
- <h2><small>06</small>想复现 Fast-RUA，应该从哪里开始？</h2>
+ <h2><small>07</small>想复现 Fast-RUA，应该从哪里开始？</h2>
  <p>先确定评测问题，再选权重。项目发布了多种规模的 SFT 权重、仿真 RL 版本和真机专用版本。把训练配方不同的权重混用，会改变评测结论。</p>
  <dl class="duties">
   <dt>跑通仿真</dt><dd>用 <code>Fast-RUA-27B-RL</code> 配合 SAM3，从 <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/examples/eval/eval_libero.sh">LIBERO 单任务脚本</a>开始。先检查图像、测量结果和控制步记录，再用相同设置切到 <a href="https://github.com/roboterax/Fast-RUA/blob/e1833be87b76a24d3c88aa76b9a32e22a8a583f8/examples/eval/eval_robolab.sh">RoboLab</a>。默认加速模式还需匹配的 DFlash2 权重。</dd>
@@ -225,7 +265,7 @@ DRAFT_MODEL=…/Qwen3.8-27B-DFlash2</code></pre>
  <p class="note">本文依据公开论文、项目资料和固定版本源码整理。交互部分为教学示意，未独立复测模型速度、训练成本或任务成功率。</p>
 </section>
 <section id="sources">
- <h2><small>07</small>源码与资料</h2>
+ <h2><small>08</small>源码与资料</h2>
  <p>源码链接固定到 Fast-RUA 提交 <code>e1833be8</code>，方便对照模型、数据和训练脚本。</p>
  <ul class="refs">
   <li><b>研究依据</b><a href="https://arxiv.org/html/2612.06021v1">Fast-RUA 论文</a> · <a href="https://roboterax.github.io/Fast-RUA/">项目演示与实验</a></li>
