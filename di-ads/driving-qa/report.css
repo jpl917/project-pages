@@ -108,4 +108,34 @@ nav{gap:9px 18px}section{padding:38px 0}
 th,td{font-size:13px;padding:8px}
 .bars{padding:12px}.bars div{grid-template-columns:72px 1fr 48px;font-size:14px;gap:6px}
 }
+.qa-scenes:not([hidden]),.qa-toolbar:not([hidden]),.qa-meta{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.qa-scenes{margin-top:26px}
+.qa-toolbar{justify-content:space-between;margin:20px 0 12px;color:var(--soft);font-size:14px}
+.qa-toolbar [role=group]{display:flex;gap:4px;padding:3px;border-radius:9px;background:#ebf3ef}
+.qa-toolbar button{padding:5px 12px;border:0;font-size:14px;background:transparent}
+.qa-toolbar button[aria-pressed=true]{background:#fff;color:var(--green);font-weight:700;box-shadow:0 1px 4px #153c3926}
+.qa-sample{padding:26px 30px;border:1px solid #bcd1c9;border-radius:15px;margin-bottom:14px}
+.qa-sample h3{font-size:23px;letter-spacing:-.02em}
+.qa-meta{margin-bottom:20px;color:var(--green);font:600 13px/1.6 Consolas,monospace}
+.qa-meta span{background:#edf6f2;padding:3px 8px;border-radius:5px;overflow-wrap:anywhere}
+.qa-item{display:grid;grid-template-columns:115px 1fr;align-items:baseline;border-top:1px solid var(--rule);padding:17px 0}
+.qa-item p{margin-top:4px}
+.qa-item [lang=en]{line-height:1.6}
+.qa-tag{font-size:14px;color:var(--green);font-weight:650}
+#examples.interactive[data-language=zh] [lang=en],#examples.interactive[data-language=en] [lang=zh-CN]{display:none}
+#examples[data-language=both] [lang=en],#examples:not(.interactive) [lang=en]{padding:12px 16px;background:var(--paper);margin-top:10px;border-radius:6px}
+.qa-comment{padding:14px 18px;background:#fff5eb;color:#733c1c;border-radius:7px;font-size:15px}
+@media(max-width:760px){
+ .qa-scenes button{font-size:13px;padding:8px 10px}
+ .qa-sample{padding:16px}
+ .qa-toolbar button{padding:6px 9px;font-size:13px}
+ .qa-item{grid-template-columns:1fr;gap:5px}
+ .qa-meta{font-size:12px}
+ .qa-sample h3{font-size:20px}
+}
+@media print{
+ #examples .qa-sample[hidden],#examples.interactive[data-language] .qa-item [lang]{display:block}
+ #examples .qa-scenes,#examples .qa-toolbar{display:none}
+ .qa-item{break-inside:avoid}
+}
 @media print{nav,.switch,.cta,#moment,#anchor{display:none}section{padding:24px 0}.grid,.panel,table,.pair{break-inside:avoid}}

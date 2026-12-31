@@ -8,6 +8,7 @@
 <link rel="icon" href="../../mark.svg">
 <link rel="stylesheet" href="report.css">
 <script defer src="cases.js"></script>
+<script defer src="examples.js"></script>
 </head>
 <body id="top">
 <header><div class="wrap bar"><a href="../../">← 返回项目报告</a><span>DI-ADS &nbsp; / &nbsp; 2026.12.30</span></div></header>
@@ -24,7 +25,7 @@
 <div><strong>2,193,756</strong>保留的动作关键帧</div>
 <div><strong>3,808</strong>复杂 QA 分析样本 · 4 份断点</div>
 </div>
-<nav><a href="#frames">01 关键帧</a><a href="#coc">02 CoC</a><a href="#qa">03 复杂 QA</a><a href="#cases">04 案例对照</a><a href="#results">05 效果与局限</a></nav>
+<nav><a href="#frames">01 关键帧</a><a href="#coc">02 CoC</a><a href="#qa">03 复杂 QA</a><a href="#examples">04 问答原文</a><a href="#cases">05 案例对照</a><a href="#results">06 效果与局限</a></nav>
 <section id="frames">
 <div class="kicker">01 &nbsp; / &nbsp; 事件定位</div>
 <h2>一段连续变道，只取动作开始的那一帧</h2>
@@ -80,8 +81,147 @@
 <p>短片段或缺帧时，修订版保留 5 帧连续观测，按可用未来时长出题。允许整段共享标定。单行异常可换窗重试、延后补跑，文件齐全并回读校验后才发布。</p>
 </details>
 </section>
+<section id="examples" data-language="zh">
+<div class="kicker">04 &nbsp; / &nbsp; 标注原文</div>
+<h2>一帧画面，四组驾驶问答</h2>
+<p class="lead">从联合标注的 3,808 个样本中另选 5 段，逐段展示 <code>conversations_v2</code> 中的全部问答。英文是标注原文，中文为译文。可在同一场景里对照观察、预测和条件推演。</p>
+<div class="qa-scenes" role="group" aria-label="选择问答场景" hidden>
+<button type="button" aria-controls="sample0" aria-pressed="true">右转遇骑行者</button>
+<button type="button" aria-controls="sample1" aria-pressed="false">行人靠近路缘</button>
+<button type="button" aria-controls="sample2" aria-pressed="false">路口右转</button>
+<button type="button" aria-controls="sample3" aria-pressed="false">低速变道</button>
+<button type="button" aria-controls="sample4" aria-pressed="false">货车遮挡</button>
+</div>
+<div class="qa-toolbar" hidden><b id="qa-position" aria-live="polite"></b><div role="group" aria-label="问答语言"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button><button type="button" data-lang="both" aria-pressed="false">双语</button></div></div>
+<article class="qa-sample" id="sample0">
+<h3>转弯时，推演结果对航向有多敏感？</h3>
+<div class="qa-meta"><span>前视 · 第 33 帧</span><span>26.2 km/h</span><span>TURN_RIGHT + DECELERATE</span></div>
+<div class="qa-item">
+<div class="qa-tag">01 &nbsp; 画面定位</div>
+<div><div lang="zh-CN"><b>最后一帧中，骑行者在自车车道的什么位置？</b><p>骑行者在同一车道前方，略偏车道中心左侧。</p></div>
+<div lang="en"><b>What is the position of the cyclist in the final frame relative to the ego vehicle's lane?</b><p>The cyclist is riding ahead in the same lane, positioned slightly to the left of the center.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">02 &nbsp; 动作预测</div>
+<div><div lang="zh-CN"><b>自车接下来怎样行驶？未来 2 秒车速会怎样变化？</b><p>标注显示自车右转。车速从 26.2 降到 18.8 km/h。</p></div>
+<div lang="en"><b>How will the vehicle move and how much will its speed change over the next two seconds?</b><p>The indicated maneuver is a right turn. Speed goes from 26.2 to 18.8 km/h.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">03 &nbsp; 冲突推演</div>
+<div><div lang="zh-CN"><b>如果自车保持速度和航向，骑行者按记录轨迹运动，5 秒内会与画面坐标 (446, 528) 附近的骑行者发生重叠吗？</b><p>结果随假设的目标位置或车身尺寸而变化，是否接触仍不确定。在相同测试中，实测自车路径始终与该目标分离。</p></div>
+<div lang="en"><b>What happens relative to the rider near image point (446, 528) on a 0-1000 scale over 5 seconds if ego speed and heading stay fixed and the other track is replayed?</b><p>The result changes with the assumed target position or vehicle dimensions. Treat contact as uncertain. The recorded ego path stays separated from this target in the same tests.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">04 &nbsp; 转率对照</div>
+<div><div lang="zh-CN"><b>未来 5 秒，若改为维持近期转率，会改变与 (446, 528) 附近骑行者的接触判断吗？</b><p>车速不变时，27 组位置和车身尺寸设置中，出现重叠的组数从 3 变为 9。这些计数不代表概率。</p></div>
+<div lang="en"><b>Would continuing the recent turn rate instead of holding the heading fixed affect projected contact with the rider near image point (446, 528) on a 0-1000 scale over 5 seconds?</b><p>At constant speed, the overlap count changes from 3 to 9 out of 27 position and vehicle-size variations. These counts are not probabilities.</p></div></div>
+</div>
+<p class="qa-comment"><b>读例提示</b>　保持直行和维持转率得出不同结果。27 组设置只是在测试几何假设，不能用来估计事故概率。</p>
+</article>
+<article class="qa-sample" id="sample1">
+<h3>人行道上的行人，何时会影响自车？</h3>
+<div class="qa-meta"><span>前视 · 第 10 帧</span><span>31.4 km/h</span><span>FOLLOW_LANE + DECELERATE</span></div>
+<div class="qa-item">
+<div class="qa-tag">01 &nbsp; 画面定位</div>
+<div><div lang="zh-CN"><b>最后一帧中，道路右侧的行人在哪里？</b><p>行人站在人行道上，位于一排方形花箱和树木后方。</p></div>
+<div lang="en"><b>What is the position of the pedestrian visible on the right side of the road in the final frame?</b><p>The pedestrian is standing on the sidewalk, positioned behind the row of square planters and trees.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">02 &nbsp; 条件决策</div>
+<div><div lang="zh-CN"><b>如果行人走下路缘，自车的行驶路径会受什么影响？</b><p>行人会进入自车行驶的车道，自车需要减速或停车让行。</p></div>
+<div lang="en"><b>If the pedestrian were to step off the curb, how would the ego vehicle's path be affected?</b><p>The ego vehicle would need to slow down or stop to yield, as the pedestrian would be entering the vehicle's lane of travel.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">03 &nbsp; 历史运动</div>
+<div><div lang="zh-CN"><b>过去 2 秒，自车的车速范围是多少？</b><p>采样车速在 31.3 到 31.4 km/h 之间。</p></div>
+<div lang="en"><b>What range of speeds did the ego vehicle travel at over the last two seconds?</b><p>The sampled speeds ranged from 31.3 to 31.4 km/h.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">04 &nbsp; 动作预测</div>
+<div><div lang="zh-CN"><b>自车接下来怎样行驶？未来 2 秒车速会怎样变化？</b><p>自车沿当前车道行驶，车速从 31.4 降到 29.2 km/h。</p></div>
+<div lang="en"><b>How will the vehicle move and how much will its speed change over the next two seconds?</b><p>The indicated maneuver is lane following. Speed goes from 31.4 to 29.2 km/h.</p></div></div>
+</div>
+<p class="qa-comment"><b>读例提示</b>　第一问定位行人，第二问引入假设。记录里自车确实减速，但这无法证明行人走下了路缘。</p>
+</article>
+<article class="qa-sample" id="sample2">
+<h3>如果只复现速度变化，能避开目标车吗？</h3>
+<div class="qa-meta"><span>前视 · 第 21 帧</span><span>21.0 km/h</span><span>TURN_RIGHT + ACCELERATE</span></div>
+<div class="qa-item">
+<div class="qa-tag">01 &nbsp; 画面定位</div>
+<div><div lang="zh-CN"><b>最后一帧中，道路右侧的行人在哪里？</b><p>行人站在右侧铺装人行道上，靠近绿色施工围挡，当前不在自车行驶的车道内。</p></div>
+<div lang="en"><b>What is the position of the pedestrian on the right side of the road in the final frame?</b><p>The pedestrian is standing on the paved sidewalk area to the right, near the green construction hoarding, and is not currently in the vehicle's travel lane.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">02 &nbsp; 动作预测</div>
+<div><div lang="zh-CN"><b>自车接下来怎样行驶？未来 2 秒车速会怎样变化？</b><p>自车右转，车速从 21.0 升到 23.8 km/h。</p></div>
+<div lang="en"><b>How will the vehicle move and how much will its speed change over the next two seconds?</b><p>The indicated maneuver is a right turn. Speed goes from 21.0 to 23.8 km/h.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">03 &nbsp; 冲突推演</div>
+<div><div lang="zh-CN"><b>如果自车保持速度和航向，另一辆车按记录轨迹运动，5 秒内会与 (444, 552) 附近的车发生重叠吗？</b><p>所有测试设置下，估计的车身轮廓均发生重叠。相同设置下，实测自车路径始终与该目标分离。</p></div>
+<div lang="en"><b>What happens relative to the car near image point (444, 552) on a 0-1000 scale over 5 seconds if ego speed and heading stay fixed and the other track is replayed?</b><p>The estimated footprints overlap under all tested variations. The recorded ego path stays separated from this target in the same tests.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">04 &nbsp; 转向作用</div>
+<div><div lang="zh-CN"><b>如果只复现实测速度变化、不转向，与 (444, 552) 附近车辆的冲突会怎样变化？</b><p>沿直线复现实测行程，在所有测试设置下仍会与该目标重叠。这个对照说明实测行驶方向的变化起了作用。</p></div>
+<div lang="en"><b>How does replaying the actual speed profile without steering affect the conflict with the car near image point (444, 552) on a 0-1000 scale?</b><p>The straight path using measured travel distances still overlaps the target in every tested variation. The recorded changes of direction matter in this comparison.</p></div></div>
+</div>
+<p class="qa-comment"><b>读例提示</b>　视觉题问的是路边行人，推演题问的是另一辆车。比较答案前，先确认讨论的是哪个目标。</p>
+</article>
+<article class="qa-sample" id="sample3">
+<h3>车距在缩短，能否直接判断会碰撞？</h3>
+<div class="qa-meta"><span>前视 · 第 41 帧</span><span>7.5 km/h</span><span>CHANGE_LANE_RIGHT + KEEP</span></div>
+<div class="qa-item">
+<div class="qa-tag">01 &nbsp; 画面定位</div>
+<div><div lang="zh-CN"><b>最后一帧中，白色轿车相对自车车道处于什么位置？</b><p>白色轿车横跨中心线，占据对向车道，并部分挡住自车的前进路径。</p></div>
+<div lang="en"><b>What is the position of the white sedan relative to the ego vehicle's lane in the final frame?</b><p>The white sedan is positioned across the center line, occupying the oncoming lane and partially blocking the forward path.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">02 &nbsp; 目标测距</div>
+<div><div lang="zh-CN"><b>过去 2 秒，到画面坐标 (351, 545) 附近车辆的距离怎样变化？</b><p>到该车中心的距离从 16.8 米减至 12.9 米，总共缩短约 3.9 米。</p></div>
+<div lang="en"><b>How has the range to the vehicle near image point (351, 545) on a 0-1000 scale changed over two seconds?</b><p>It decreased by about 3.9 m overall, from 16.8 to 12.9 m measured to its center.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">03 &nbsp; 动作预测</div>
+<div><div lang="zh-CN"><b>当前驾驶动作是什么？接下来 2 秒车速怎样变化？</b><p>自车向右变道，1 秒和 2 秒后的车速分别为 7.3 和 7.4 km/h。</p></div>
+<div lang="en"><b>What is the immediate driving maneuver and the speed profile for the next two seconds?</b><p>The indicated maneuver is a right lane change. At one and two seconds the speeds are 7.3 and 7.4 km/h, respectively.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">04 &nbsp; 冲突推演</div>
+<div><div lang="zh-CN"><b>保持自车速度和航向，让骑行者按记录轨迹运动，5 秒内会与 (185, 551) 附近的骑行者发生重叠吗？</b><p>各组测试中均未出现重叠。实测自车路径也始终与该目标分离。这不能说明与其他交通参与者之间也有足够间距。</p></div>
+<div lang="en"><b>What happens relative to the rider near image point (185, 551) on a 0-1000 scale over 5 seconds if ego speed and heading stay fixed and the other track is replayed?</b><p>No overlap appears in the tested variations. This does not establish clearance from other road users. The recorded ego path stays separated from this target in the same tests.</p></div></div>
+</div>
+<p class="qa-comment"><b>读例提示</b>　第二问是到车辆中心的距离，第四问计算的是骑行者与自车轮廓的重叠。不能拿前者当作骑行者的安全间距。</p>
+</article>
+<article class="qa-sample" id="sample4">
+<h3>右侧货车挡住视线，前方车辆还有多少风险？</h3>
+<div class="qa-meta"><span>前视 · 第 54 帧</span><span>4.8 km/h</span><span>FOLLOW_LANE + STOP</span></div>
+<div class="qa-item">
+<div class="qa-tag">01 &nbsp; 画面定位</div>
+<div><div lang="zh-CN"><b>最后一帧中，大货车在自车的什么位置？</b><p>大货车位于自车右侧相邻车道，部分遮挡了该车道前方的视野。</p></div>
+<div lang="en"><b>What is the position of the large truck relative to the ego vehicle in the final frame?</b><p>The large truck is in the adjacent lane to the right of the ego vehicle, partially obscuring the view of the road ahead in that lane.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">02 &nbsp; 动作预测</div>
+<div><div lang="zh-CN"><b>标注显示什么动作？未来 2 秒车速最低会降到多少？</b><p>自车沿当前车道行驶，期间最低车速为 1.0 km/h。</p></div>
+<div lang="en"><b>What maneuver is indicated and how low will the speed get in the next two seconds?</b><p>The maneuver is lane following. Speed reaches a low of 1.0 km/h in that interval.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">03 &nbsp; 冲突推演</div>
+<div><div lang="zh-CN"><b>如果自车保持速度和航向，目标车按记录轨迹运动，5 秒内会与 (502, 580) 附近的车发生重叠吗？</b><p>所有测试设置下，估计的车身轮廓均发生重叠。相同设置下，实测自车路径始终与该目标分离。</p></div>
+<div lang="en"><b>What happens relative to the car near image point (502, 580) on a 0-1000 scale over 5 seconds if ego speed and heading stay fixed and the other track is replayed?</b><p>The estimated footprints overlap under all tested variations. The recorded ego path stays separated from this target in the same tests.</p></div></div>
+</div>
+<div class="qa-item">
+<div class="qa-tag">04 &nbsp; 速度作用</div>
+<div><div lang="zh-CN"><b>如果不转向，只复现实测速度变化，与 (502, 580) 附近车辆的冲突会怎样变化？</b><p>沿初始航向复现实测行程，在所有测试设置下都不再出现重叠。这个对照支持调速起到了作用。</p></div>
+<div lang="en"><b>How does replaying the actual speed profile without steering affect the conflict with the car near image point (502, 580) on a 0-1000 scale?</b><p>Replaying just the measured travel distances along the initial heading removes the estimated overlap in all tested variations. This supports a role for speed adjustment.</p></div></div>
+</div>
+<p class="qa-comment"><b>读例提示</b>　遮挡描述与冲突推演指向不同车辆。这里的最低采样速度仍为 1.0 km/h，不能把停车动作标签解读为已经完全静止。</p>
+</article>
+<p class="small">图像坐标按宽、高分别归一化到 0～1000。“最后一帧”指模型可见的最后一张前视图。视觉描述为模型输出，未逐条人工确认。推演只针对所选目标。场景标题和读例提示为编辑说明。</p>
+</section>
 <section id="cases">
-<div class="kicker">04 &nbsp; / &nbsp; 交互样例</div>
+<div class="kicker">05 &nbsp; / &nbsp; 交互样例</div>
 <h2>同样在减速，冲突结论有何不同？</h2>
 <p class="lead">选择片段，拖动车速图下方的时间轴。每个案例都将 CoC、动作、速度、问答和推演对齐到同一个提问帧。问答以中文节译展示，画面坐标按宽高归一化到 0～1000。</p>
 <div class="switch" role="group" aria-label="选择驾驶片段"><button aria-pressed="true">右变道减速</button><button aria-pressed="false">左转遇行人</button><button aria-pressed="false">跟车减速</button></div>
@@ -104,7 +244,7 @@
 <noscript>交互案例需启用 JavaScript。右变道案例中，匀速直行在 3.70 秒时与目标发生几何重叠，实际轨迹最小间距为 1.29 米。跟车案例中四种方案均未重叠。</noscript>
 </section>
 <section id="results">
-<div class="kicker">05 &nbsp; / &nbsp; 实测与边界</div>
+<div class="kicker">06 &nbsp; / &nbsp; 实测与边界</div>
 <h2>标注产出了什么，哪些效果还要验证？</h2>
 <h3>复杂 QA · 3,808 个已标注片段</h3>
 <p>取四个分区各一份未完文件的有效断点。合计 14,233 组问答，平均每段 3.74 组，其中 2,446 组来自决策推演。3,079 段使用已有关键帧，729 段使用补选窗口。</p>
