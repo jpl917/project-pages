@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="report.css">
 <script defer src="cases.js"></script>
 <script defer src="examples.js"></script>
+<script defer src="coc-examples.js"></script>
 </head>
 <body id="top">
 <header><div class="wrap bar"><a href="../../">← 返回项目报告</a><span>DI-ADS &nbsp; / &nbsp; 2026.12.30</span></div></header>
@@ -25,7 +26,7 @@
 <div><strong>2,193,756</strong>保留的动作关键帧</div>
 <div><strong>3,808</strong>复杂 QA 分析样本 · 4 份断点</div>
 </div>
-<nav><a href="#frames">01 关键帧</a><a href="#coc">02 CoC</a><a href="#qa">03 复杂 QA</a><a href="#examples">04 问答原文</a><a href="#cases">05 案例对照</a><a href="#results">06 效果与局限</a></nav>
+<nav><a href="#frames">01 关键帧</a><a href="#coc">02 CoC</a><a href="#coc-examples">CoC 问答示例</a><a href="#qa">03 复杂 QA</a><a href="#examples">04 问答原文</a><a href="#cases">05 案例对照</a><a href="#results">06 效果与局限</a></nav>
 <section id="frames">
 <div class="kicker">01 &nbsp; / &nbsp; 事件定位</div>
 <h2>一段连续变道，只取动作开始的那一帧</h2>
@@ -61,6 +62,173 @@
 <div class="note"><b>归因存疑 · 为什么减速？</b>
 <blockquote lang="en">Adapt speed for the curvy road ahead.</blockquote>
 <p>车速从 62.25 降到 46.64 km/h，6 秒内航向变化不足 1°。画面还可见路口信号灯和车流。可以确认减速，现有证据不足以认定弯道是原因。</p></div></div>
+<div id="coc-examples">
+<h3>CoC 问答示例 · 从 8 个关键帧看动作和原因</h3>
+<p>原始 <code>coc_label</code> 只保存英文回答。以下问题为方便阅读而补写，英文答案逐字取自标注。先读模型给出的原因，再对照车速和画面复核记录。</p>
+<div class="co-options" hidden role="group" aria-label="选择 CoC 问答场景">
+<button type="button" aria-controls="co-0" aria-pressed="true">窄路会车</button>
+<button type="button" aria-controls="co-1" aria-pressed="false">右转礼让</button>
+<button type="button" aria-controls="co-2" aria-pressed="false">向左变道</button>
+<button type="button" aria-controls="co-3" aria-pressed="false">信号灯起步</button>
+<button type="button" aria-controls="co-4" aria-pressed="false">环岛入口</button>
+<button type="button" aria-controls="co-5" aria-pressed="false">掉头辨析</button>
+<button type="button" aria-controls="co-6" aria-pressed="false">车辆汇入</button>
+<button type="button" aria-controls="co-7" aria-pressed="false">路口左转</button>
+</div>
+<article class="co-item" id="co-0">
+<div class="qa-meta"><span>01 / 08　窄路会车</span><span>第 31 帧</span><span>FOLLOW_LANE + STOP</span></div>
+<div class="co-body">
+<div class="co-words">
+<div class="co-tag">Q　问题 · 编辑补写</div>
+<b>在这段窄路上，自车为什么几乎停住？</b><p lang="en">Why does the ego vehicle come to a near stop on this narrow road?</p>
+<div class="co-tag">A　英文标注原文</div>
+<blockquote lang="en">Stop to yield to the oncoming white SUV and the stopped blue three-wheeler blocking the narrow road.</blockquote>
+<p class="co-translation">停车礼让迎面驶来的白色 SUV，前方停着一辆蓝色三轮车，窄路通行受阻。</p>
+</div>
+<div class="co-plot" data-speeds="15.3,13.22,10.56,7.9,5.55,3.93,3.32,2.44,0.93,0.5,0.04,0.02,0.05,0.49,1.28,2.35,3.54">
+<div class="barlabel"><b>实测车速</b><output for="co-time-0">0 s · 5.55 km/h</output></div>
+<svg viewBox="0 0 360 156" role="img" aria-label="窄路会车，关键帧车速 5.55，6 秒后 3.54 千米每小时"></svg>
+<input type="range" id="co-time-0" min="0" max="16" value="4" aria-label="窄路会车的相对时间">
+<div class="legend"><span>−2 秒</span><button type="button">回到关键帧</button><span>+6 秒</span></div>
+</div>
+</div>
+<p class="co-review"><b>复核 · 画面与动作吻合</b>白色 SUV 从左侧驶过，蓝色三轮车占据右侧。自车在 F38 降至 0.02 km/h，会车后再次起步。</p>
+</article>
+<article class="co-item" id="co-1">
+<div class="qa-meta"><span>02 / 08　右转礼让</span><span>第 26 帧</span><span>TURN_RIGHT + DECELERATE</span></div>
+<div class="co-body">
+<div class="co-words">
+<div class="co-tag">Q　问题 · 编辑补写</div>
+<b>自车在路口怎样调整车速，标注提到了哪些交通参与者？</b><p lang="en">How does the ego vehicle adjust its speed at the intersection, and which road users does the label mention?</p>
+<div class="co-tag">A　英文标注原文</div>
+<blockquote lang="en">Turn right at the intersection while adapting speed to yield to the pedestrians and scooter crossing the crosswalk.</blockquote>
+<p class="co-translation">在路口右转并调整车速，礼让正在过斑马线的行人和小型两轮车。</p>
+</div>
+<div class="co-plot" data-speeds="31.11,29.96,28.49,26.86,25.26,23.73,22.04,20.76,18.24,16.86,16.56,16.15,16.14,16.09,15.38,14.28,13.01">
+<div class="barlabel"><b>实测车速</b><output for="co-time-1">0 s · 25.26 km/h</output></div>
+<svg viewBox="0 0 360 156" role="img" aria-label="右转礼让，关键帧车速 25.26，6 秒后 13.01 千米每小时"></svg>
+<input type="range" id="co-time-1" min="0" max="16" value="4" aria-label="右转礼让的相对时间">
+<div class="legend"><span>−2 秒</span><button type="button">回到关键帧</button><span>+6 秒</span></div>
+</div>
+</div>
+<p class="co-review"><b>复核 · 动作吻合，归因有局限</b>F28 可见斑马线上的行人和两轮车，前车也在右转减速。自车确实减速右转，无法确定减速只为礼让。</p>
+</article>
+<article class="co-item" id="co-2">
+<div class="qa-meta"><span>03 / 08　向左变道</span><span>第 30 帧</span><span>CHANGE_LANE_LEFT + KEEP</span></div>
+<div class="co-body">
+<div class="co-words">
+<div class="co-tag">Q　问题 · 编辑补写</div>
+<b>自车向哪侧变道？标注给出的目的和约束是什么？</b><p lang="en">Which way does the ego vehicle change lanes, and what purpose and constraint does the label describe?</p>
+<div class="co-tag">A　英文标注原文</div>
+<blockquote lang="en">Change lanes to the left to overtake the lead truck while maintaining a safe distance from the red car in the left adjacent lane.</blockquote>
+<p class="co-translation">向左变道超越前方卡车，同时与左侧相邻车道的红车保持安全距离。</p>
+</div>
+<div class="co-plot" data-speeds="44.97,45.2,46.23,46.92,46.78,45.85,46.02,46.59,47.21,47.61,48.23,49.49,50.82,52.08,53.14,54.03,54.86">
+<div class="barlabel"><b>实测车速</b><output for="co-time-2">0 s · 46.78 km/h</output></div>
+<svg viewBox="0 0 360 156" role="img" aria-label="向左变道，关键帧车速 46.78，6 秒后 54.86 千米每小时"></svg>
+<input type="range" id="co-time-2" min="0" max="16" value="4" aria-label="向左变道的相对时间">
+<div class="legend"><span>−2 秒</span><button type="button">回到关键帧</button><span>+6 秒</span></div>
+</div>
+</div>
+<p class="co-review"><b>复核 · 变道可见，超车尚未完成</b>红车从左侧通过，自车随后向左并线。F41 卡车仍在右前方，超车意图合理，窗口内尚未超过卡车。</p>
+</article>
+<article class="co-item" id="co-3">
+<div class="qa-meta"><span>04 / 08　信号灯起步</span><span>第 34 帧</span><span>GO_STRAIGHT + ACCELERATE</span></div>
+<div class="co-body">
+<div class="co-words">
+<div class="co-tag">Q　问题 · 编辑补写</div>
+<b>标注怎样描述信号灯变化与自车起步的先后关系？</b><p lang="en">How does the label relate the traffic light change to the ego vehicle setting off?</p>
+<div class="co-tag">A　英文标注原文</div>
+<blockquote lang="en">Resume speed and maintain lane to proceed through the intersection after the red traffic light turns green.</blockquote>
+<p class="co-translation">红灯转绿后恢复车速，保持车道通过路口。</p>
+</div>
+<div class="co-plot" data-speeds="0,0,0,0,0.01,0.5,1.45,2.33,3.99,6.73,10.14,13.53,16.55,19.22,21.74,24.19,26.28">
+<div class="barlabel"><b>实测车速</b><output for="co-time-3">0 s · 0.01 km/h</output></div>
+<svg viewBox="0 0 360 156" role="img" aria-label="信号灯起步，关键帧车速 0.01，6 秒后 26.28 千米每小时"></svg>
+<input type="range" id="co-time-3" min="0" max="16" value="4" aria-label="信号灯起步的相对时间">
+<div class="legend"><span>−2 秒</span><button type="button">回到关键帧</button><span>+6 秒</span></div>
+</div>
+</div>
+<p class="co-review"><b>复核 · 时序存疑</b>F34 时车辆近乎静止。F38 前方仍是红灯，车速已约 4.0 km/h，F39 首次看到绿灯。变绿后继续加速，但已提前缓行。</p>
+</article>
+<article class="co-item" id="co-4">
+<div class="qa-meta"><span>05 / 08　环岛入口</span><span>第 10 帧</span><span>TURN_RIGHT + ACCELERATE</span></div>
+<div class="co-body">
+<div class="co-words">
+<div class="co-tag">Q　问题 · 编辑补写</div>
+<b>模型把环岛入口处的动作描述成什么？</b><p lang="en">How does the model describe the maneuver at the roundabout entrance?</p>
+<div class="co-tag">A　英文标注原文</div>
+<blockquote lang="en">Change lanes to the right while maintaining a safe distance from the red lead vehicle ahead.</blockquote>
+<p class="co-translation">向右变道，与前方红车保持安全距离。</p>
+</div>
+<div class="co-plot" data-speeds="8.9,12.33,14.55,14.34,13.35,12.4,11.44,10.98,12.8,15.68,17.49,16.98,14.2,10.22,7.95,6.45,4.12">
+<div class="barlabel"><b>实测车速</b><output for="co-time-4">0 s · 13.35 km/h</output></div>
+<svg viewBox="0 0 360 156" role="img" aria-label="环岛入口，关键帧车速 13.35，6 秒后 4.12 千米每小时"></svg>
+<input type="range" id="co-time-4" min="0" max="16" value="4" aria-label="环岛入口的相对时间">
+<div class="legend"><span>−2 秒</span><button type="button">回到关键帧</button><span>+6 秒</span></div>
+</div>
+</div>
+<p class="co-review"><b>复核 · 可能混入后续动作</b>F10 自车跟随红车沿环岛入口向右行驶，右侧有白车。F19 才标出右变道，较关键帧晚 4.5 秒。画面不足以认定 F10 已开始换道。</p>
+</article>
+<article class="co-item" id="co-5">
+<div class="qa-meta"><span>06 / 08　掉头辨析</span><span>第 15 帧</span><span>U_TURN + KEEP</span></div>
+<div class="co-body">
+<div class="co-words">
+<div class="co-tag">Q　问题 · 编辑补写</div>
+<b>模型怎样描述自车绕过隔离桩的动作？</b><p lang="en">How does the model describe the maneuver around the bollards?</p>
+<div class="co-tag">A　英文标注原文</div>
+<blockquote lang="en">Turn left at the intersection to follow the route.</blockquote>
+<p class="co-translation">在路口左转，沿路线行驶。</p>
+</div>
+<div class="co-plot" data-speeds="7.56,9.43,10.93,12,12.63,12.88,12.88,12.71,12.3,11.79,11.13,10.81,10.47,10.35,10.31,10.36,10.87">
+<div class="barlabel"><b>实测车速</b><output for="co-time-5">0 s · 12.63 km/h</output></div>
+<svg viewBox="0 0 360 156" role="img" aria-label="掉头辨析，关键帧车速 12.63，6 秒后 10.87 千米每小时"></svg>
+<input type="range" id="co-time-5" min="0" max="16" value="4" aria-label="掉头辨析的相对时间">
+<div class="legend"><span>−2 秒</span><button type="button">回到关键帧</button><span>+6 秒</span></div>
+</div>
+</div>
+<p class="co-review"><b>复核 · 漏掉掉头</b>F15 后自车持续向左绕过隔离桩，F26 估算已转约 153°，+6 秒约 170°。与 U_TURN 一致，CoC 只写了普通左转。</p>
+</article>
+<article class="co-item" id="co-6">
+<div class="qa-meta"><span>07 / 08　车辆汇入</span><span>第 26 帧</span><span>GO_STRAIGHT + ACCELERATE</span></div>
+<div class="co-body">
+<div class="co-words">
+<div class="co-tag">Q　问题 · 编辑补写</div>
+<b>自车起步后怎样调整速度和跟车距离？</b><p lang="en">How does the ego vehicle manage its speed and following distance as it sets off?</p>
+<div class="co-tag">A　英文标注原文</div>
+<blockquote lang="en">Keep lane and maintain a safe distance from the lead vehicle while accelerating to resume speed.</blockquote>
+<p class="co-translation">保持车道和安全跟车距离，加速恢复行驶。</p>
+</div>
+<div class="co-plot" data-speeds="1.71,0.82,0.66,0.73,0.83,2.3,3.38,4.08,4.79,6.46,7.74,9.55,10.64,11.53,12.9,14.07,15.52">
+<div class="barlabel"><b>实测车速</b><output for="co-time-6">0 s · 0.83 km/h</output></div>
+<svg viewBox="0 0 360 156" role="img" aria-label="车辆汇入，关键帧车速 0.83，6 秒后 15.52 千米每小时"></svg>
+<input type="range" id="co-time-6" min="0" max="16" value="4" aria-label="车辆汇入的相对时间">
+<div class="legend"><span>−2 秒</span><button type="button">回到关键帧</button><span>+6 秒</span></div>
+</div>
+</div>
+<p class="co-review"><b>复核 · 遗漏右侧汇入</b>起步加速吻合。F26 至 F32，右侧深色 SUV 逐渐进入自车前方，左侧有对向车流。只写跟车，漏掉了这次汇入。</p>
+</article>
+<article class="co-item" id="co-7">
+<div class="qa-meta"><span>08 / 08　路口左转</span><span>第 65 帧</span><span>TURN_LEFT + ACCELERATE</span></div>
+<div class="co-body">
+<div class="co-words">
+<div class="co-tag">Q　问题 · 编辑补写</div>
+<b>自车如何通过路口？标注提到了什么跟车要求？</b><p lang="en">How does the ego vehicle navigate the intersection, and what following constraint does the label mention?</p>
+<div class="co-tag">A　英文标注原文</div>
+<blockquote lang="en">Turn left at the intersection to follow the route while maintaining a safe distance from the lead vehicle.</blockquote>
+<p class="co-translation">在路口沿路线左转，同时与前车保持安全距离。</p>
+</div>
+<div class="co-plot" data-speeds="4.31,5.75,7.07,9.05,12.02,14.77,17.36,19.56,21.09,21.7,21.37,21.2,21.8,22.84,23.02,23.1,24.03">
+<div class="barlabel"><b>实测车速</b><output for="co-time-7">0 s · 12.02 km/h</output></div>
+<svg viewBox="0 0 360 156" role="img" aria-label="路口左转，关键帧车速 12.02，6 秒后 24.03 千米每小时"></svg>
+<input type="range" id="co-time-7" min="0" max="16" value="4" aria-label="路口左转的相对时间">
+<div class="legend"><span>−2 秒</span><button type="button">回到关键帧</button><span>+6 秒</span></div>
+</div>
+</div>
+<p class="co-review"><b>复核 · 左转吻合，间距未量测</b>F66 可见左转箭头，自车跟随白车向左转，6 秒内估算航向左偏约 38°。跟车左转有依据，安全车距没有量测。</p>
+</article>
+<p class="small">车速按 0.5 秒采样。橙色虚线标出关键帧，拖动滑块可查看不同时刻的车速。复核文字中的 F 表示片段内的帧号。这里挑选了典型输出和错误示例，不能据此推算整体准确率。</p>
+</div>
 </section>
 <section id="qa">
 <div class="kicker">03 &nbsp; / &nbsp; 联合标注</div>
